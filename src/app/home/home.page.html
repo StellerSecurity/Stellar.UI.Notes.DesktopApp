@@ -39,7 +39,7 @@
     <div class="sidebar-account">
       <button class="account-button" (click)="presentUserMenu($event)" [attr.aria-label]="'uiStellarIDAccountMenu' | translate">
         <span class="avatar"><ng-container *ngIf="isLoggedIn(); else guest">{{accountEmail.slice(0,1).toUpperCase() || 'S'}}</ng-container><ng-template #guest><ion-icon name="person-outline"></ion-icon></ng-template></span>
-        <span class="account-copy"><strong>{{isLoggedIn() ? (accountEmail || 'Stellar ID') : ('uiLogInToSync' | translate)}}</strong><small *ngIf="isLoggedIn() && (noteService.syncNeedsAttention$ | async); else accountSubtitle" class="sync-notice" role="status" aria-live="polite" [title]="'uiNotesAreSavedOnThisDeviceButSynchronization' | translate"><ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon><span>{{'uiSyncPending' | translate}}</span></small><ng-template #accountSubtitle><small>Stellar ID</small></ng-template></span>
+        <span class="account-copy"><strong>{{isLoggedIn() ? (accountEmail || 'Stellar ID') : ('uiLogInToSync' | translate)}}</strong><small *ngIf="isLoggedIn() && (syncWaiting || (noteService.syncNeedsAttention$ | async)); else accountSubtitle" class="sync-notice" role="status" aria-live="polite" [title]="'uiNotesAreSavedOnThisDeviceButSynchronization' | translate"><ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon><span>{{'uiSyncPending' | translate}}</span></small><ng-template #accountSubtitle><small>Stellar ID</small></ng-template></span>
       </button>
       <button class="icon-button" (click)="settings()" [title]="('settings' | translate) + ' (' + shortcut('Ctrl+,') + ')'" [attr.aria-label]="'settings' | translate"><ion-icon name="options-outline"></ion-icon></button>
     </div>
