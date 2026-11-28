@@ -412,6 +412,11 @@ export class HomePage implements AfterViewInit {
     return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
   }
 
+  public get syncWaiting(): boolean {
+    return this.authService.isLoggedIn
+      && (!this.hasInternetConnection() || this.authService.hasActiveSession === false);
+  }
+
   private shouldAttemptRemoteDownload(): boolean {
     return !!this.authService.isLoggedIn && this.hasInternetConnection();
   }

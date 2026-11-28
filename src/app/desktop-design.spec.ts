@@ -29,6 +29,19 @@ function home(): any {
   return page;
 }
 describe('Desktop design interactions', () => {
+  it('shows pending sync immediately while offline or waiting for session renewal, but not for local-only use', () => {
+    const page=home();
+    page.authService={isLoggedIn:true,hasActiveSession:true};
+    const online=spyOn(page,'hasInternetConnection').and.returnValue(false);
+    expect(page.syncWaiting).toBeTrue();
+    online.and.returnValue(true);
+    expect(page.syncWaiting).toBeFalse();
+    page.authService.hasActiveSession=false;
+    expect(page.syncWaiting).toBeTrue();
+    page.authService.isLoggedIn=false;
+    online.and.returnValue(false);
+    expect(page.syncWaiting).toBeFalse();
+  });
   it('logs sync status and byte counts without exposing note content or credentials', () => {
     const warn=spyOn(console,'warn');
     const payload={notes:[{id:'private-id',text:'private-body'}],token:'private-token'};
