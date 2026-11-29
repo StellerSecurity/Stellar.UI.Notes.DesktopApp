@@ -57,3 +57,28 @@ for(const failure of [null,'hash','save'])test(`Linux automatic update retains h
   else {await context.secureLinuxUpdateFlow();assert.ok(calls.indexOf('flush')<calls.indexOf('spawn'));assert.equal(calls.at(-1),'quit');}
   if(failure==='hash')assert.equal(calls.includes('flush'),false);
 });
+
+// Regression from the installed 0.1.6 -> 0.1.7 Linux updater QA: a missing
+// menu-cache utility emits an asynchronous child error while the app quits.
+function detachedHelper(spawn, logLine=()=>{}) {
+  const source=fs.readFileSync('electron-start.js','utf8');
+  const context=vm.createContext({spawn,logLine});
+  vm.runInContext(source.slice(source.indexOf('function tryRunDetachedCommand('),source.indexOf('function refreshLinuxDesktopDatabases(')),context);
+  return context.tryRunDetachedCommand;
+}
+test('missing optional Linux desktop command is handled without an uncaught error',async()=>{
+  const {spawn}=require('node:child_process');let child;const logs=[];
+  const run=detachedHelper((...args)=>{child=spawn(...args);return child;},(...args)=>logs.push(args));
+  run('/stellar-qa-nonexistent-desktop-cache-command',[]);
+  assert.equal(child.listenerCount('error'),1);
+  await new Promise(resolve=>child.once('close',resolve));
+  assert.equal(logs.length,1);
+  assert.equal(logs[0][0],'Optional Linux desktop integration unavailable');
+});
+test('optional desktop helper success, nonzero exit and synchronous failure stay nonfatal',()=>{
+  let unrefs=0;const child=new EventEmitter();child.unref=()=>unrefs++;
+  const run=detachedHelper(()=>child);
+  run('update-desktop-database',['/synthetic/applications']);
+  child.emit('exit',1);assert.equal(unrefs,1);
+  assert.doesNotThrow(()=>detachedHelper(()=>{throw Error('synthetic spawn failure');})('gtk-update-icon-cache',[]));
+});
