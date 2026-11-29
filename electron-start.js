@@ -282,6 +282,11 @@ function tryRunDetachedCommand(command, args) {
       detached: true,
       stdio: "ignore"
     });
+    // These menu/icon cache helpers are optional on minimal Linux desktops.
+    // spawn reports a missing executable asynchronously, outside this try/catch.
+    child.once("error", () => {
+      logLine("Optional Linux desktop integration unavailable", { command });
+    });
     child.unref();
   } catch (_) {}
 }
