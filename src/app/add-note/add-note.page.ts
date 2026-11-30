@@ -352,7 +352,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
 
 
 
-  private applyLiveNoteToUi(note: any, displayText = note.text, displayTitle = note.title): void {
+  private applyLiveNoteToUi(note: any, displayText = note.text, displayTitle = note.title, updateEditor = true): void {
     const noteId = this.notes_id as string;
     if (!this.currentNote) return;
 
@@ -364,9 +364,12 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
     this.currentNote.title = note.title;
     this.currentNote.folder = (note.folder ?? '').trim();
     this.currentNote.folder_id = this.normalizeFolderId((note as any).folder_id);
+    this.currentNote.auto_wipe = note.auto_wipe ?? this.currentNote.auto_wipe;
 
-    this.note_title = displayTitle;
-    this.note_text = displayText;
+    if (updateEditor) {
+      this.note_title = displayTitle;
+      this.note_text = displayText;
+    }
 
     for (let i = 0; i < this.notes.length; i++) {
       if (this.notes[i].id === noteId) {
@@ -384,7 +387,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
 
     this.notesService.reconcileServerConfirmation(note);
 
-    this.richTextEditorComponent?.setExternalContent?.(displayText);
+    if (updateEditor) this.richTextEditorComponent?.setExternalContent?.(displayText);
   }
 
   public onEditorFocusChange(focused: boolean): void {
@@ -531,7 +534,8 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
         !this.authService.isLoggedIn || this.notesService.shouldAskForPassword()) return;
     // Never acknowledge or replace an outstanding local edit. Its durable outbox
     // continues to use the existing server conflict/version-choice flow.
-    if (this.typing || this.isEditingTitle || this.notesService.getPendingMutation(this.notes_id)) return;
+    if (this.notesService.getPendingMutation(this.notes_id)) return;
+    const editing = this.typing || this.isEditingTitle;
     try {
       const raw = this.notesService.getNotes();
       const decoded = this.notesService.appHasPasswordChallenge()
@@ -540,6 +544,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
       if (!Array.isArray(stored)) return;
       const note = stored.find((item: NoteV1) => item.id === this.notes_id && !item.deleted);
       if (!note || !!note.protected !== !!this.currentNote.protected) {
+        if (editing) return;
         this.note_locked = true;
         this.note_text = '';
         this.note_title = '';
@@ -547,6 +552,15 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
         return;
       }
       if (Number(note.last_modified) <= Number(this.currentNote.last_modified)) return;
+      if (editing) {
+        // A metadata-only update can advance the server version without
+        // replacing an active draft or moving the Quill selection. A changed
+        // body/title still follows the existing conflict path on the next save.
+        if (note.text === this.currentNote.text && (note.title ?? '') === (this.currentNote.title ?? '')) {
+          this.applyLiveNoteToUi({ ...note }, this.note_text, this.note_title, false);
+        }
+        return;
+      }
       if (note.protected) {
         let text = '', title = '';
         try {
