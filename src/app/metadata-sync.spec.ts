@@ -110,3 +110,61 @@ describe('Desktop realtime download concurrency', () => {
   expect(perform).toHaveBeenCalledTimes(1);
  });
 });
+
+describe('Open editor server metadata during the typing grace period',()=>{
+ function editorFixture(remoteChanges:any={},baselineChanges:any={}) {
+  const baseline:any={id:'typing-note',text:'<p>Last saved body</p>',title:'Last saved title',last_modified:10,base_version:10,
+   favorite:false,pinned:false,protected:false,auto_wipe:true,folder:'',folder_id:null,...baselineChanges};
+  const remote={...baseline,last_modified:20,base_version:20,favorite:true,pinned:true,folder:'Work',folder_id:'work',...remoteChanges};
+  const state=new NotesService();
+  spyOn(state,'getNotes').and.returnValue(JSON.stringify([remote,{id:'other',text:'preserve other note',last_modified:1}]));
+  spyOn(state,'appHasPasswordChallenge').and.returnValue(false);spyOn(state,'shouldAskForPassword').and.returnValue(false);
+  const acknowledge=spyOn(state,'reconcileServerConfirmation').and.callThrough();
+  const render=jasmine.createSpy('setExternalContent');
+  const page:any=Object.create(AddNotePage.prototype);
+  Object.assign(page,{viewActive:true,note_locked:false,notes_id:baseline.id,currentNote:{...baseline},notes:[{...baseline}],
+   notesService:state,authService:{isLoggedIn:true},typing:true,isEditingTitle:false,notes_password_stored:'',
+   note_text:'<p><br></p><p>Uncommitted composition</p><p><br></p>',note_title:'Uncommitted title',
+   richTextEditorComponent:{setExternalContent:render},cryptoService:new CryptoService()});
+  const save=spyOn(page,'storeNoteInStorage').and.resolveTo();
+  return {page,state,render,acknowledge,save,remote,baseline};
+ }
+ for(const editing of ['typing','isEditingTitle'])it('rebases metadata while '+editing+' without replacing draft text or the caret',()=>{
+  const f=editorFixture();f.page.typing=editing==='typing';f.page.isEditingTitle=editing==='isEditingTitle';
+  f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(20);expect(f.page.currentNote.favorite).toBeTrue();expect(f.page.currentNote.pinned).toBeTrue();
+  expect(f.page.note_text).toBe('<p><br></p><p>Uncommitted composition</p><p><br></p>');expect(f.page.note_title).toBe('Uncommitted title');
+  expect(f.render).not.toHaveBeenCalled();
+  f.page.save(null);
+  expect(f.page.currentNote.base_version).toBe(20);expect(f.page.currentNote.favorite).toBeTrue();expect(f.page.currentNote.pinned).toBeTrue();
+  expect(f.page.currentNote.folder_id).toBe('work');expect(f.page.currentNote.text).toBe('<p><br></p><p>Uncommitted composition</p><p><br></p>');
+ });
+ it('does not rebase over a remote body change while the local editor is typing',()=>{
+  const f=editorFixture({text:'<p>Different remote body</p>'});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.page.note_text).toContain('Uncommitted composition');expect(f.render).not.toHaveBeenCalled();
+ });
+ it('does not rebase over a different remote title',()=>{
+  const f=editorFixture({title:'Different remote title'});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.page.note_title).toBe('Uncommitted title');expect(f.render).not.toHaveBeenCalled();
+ });
+ it('preserves remote auto-wipe metadata when the next text edit is saved',()=>{
+  const f=editorFixture({auto_wipe:false});f.page.refreshSyncedNote();f.page.save(null);expect(f.page.currentNote.auto_wipe).toBeFalse();
+ });
+ it('can update metadata for an unlocked protected note without replacing its displayed draft',()=>{
+  const f=editorFixture({}, {protected:true,text:'unchanged sealed body',title:'unchanged sealed title'});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(20);expect(f.page.currentNote.text).toBe('unchanged sealed body');
+  expect(f.page.note_text).toContain('Uncommitted composition');expect(f.render).not.toHaveBeenCalled();
+ });
+ it('does not acknowledge or rebase an outstanding local mutation',()=>{
+  const f=editorFixture();f.state.markPendingMutation('typing-note','update',15);f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.state.getPendingMutation('typing-note')).not.toBeNull();
+  expect(f.acknowledge).not.toHaveBeenCalled();expect(f.render).not.toHaveBeenCalled();
+ });
+ it('does not apply an older metadata snapshot',()=>{
+  const f=editorFixture({last_modified:5,base_version:5});f.page.refreshSyncedNote();expect(f.page.currentNote.base_version).toBe(10);
+ });
+ it('does not rebase over a changed protected-note envelope',()=>{
+  const f=editorFixture({protected:true,text:'changed encrypted envelope'});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.page.note_text).toContain('Uncommitted composition');expect(f.render).not.toHaveBeenCalled();
+ });
+});
