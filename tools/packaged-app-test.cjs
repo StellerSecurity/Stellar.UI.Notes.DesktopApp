@@ -7,6 +7,7 @@ const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const assert = require('node:assert/strict');
+const {syncOperation,safeSyncFailure,snapshotExpression}=require('./packaged-sync-diagnostics.cjs');
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(action, label, timeout = 45000) {
@@ -30,8 +31,25 @@ class CDP {
     this.socket = socket; this.next = 0; this.pending = new Map(); this.exceptions = 0;
     this.runtimeDiagnostics = [];
     this.authResponses = []; this.authRequests = new Map();
+    this.syncRequests = new Map(); this.syncResponses = []; this.syncFailures = [];
     socket.addEventListener('message', event => {
       const msg = JSON.parse(event.data);
+      if(msg.method==='Network.requestWillBeSent') {
+        const operation=syncOperation(msg.params.request?.url);
+        if(operation)this.syncRequests.set(msg.params.requestId,operation);
+      }
+      if(msg.method==='Network.responseReceived') {
+        const operation=syncOperation(msg.params.response?.url);
+        if(operation)this.syncResponses.push({operation,status:msg.params.response.status});
+      }
+      if(msg.method==='Network.loadingFailed' && this.syncRequests.has(msg.params.requestId)) {
+        this.syncResponses.push({operation:this.syncRequests.get(msg.params.requestId),error:/^net::ERR_[A-Z_]+$/.test(msg.params.errorText)?msg.params.errorText:'failed'});
+      }
+      if(msg.method==='Network.loadingFinished' || msg.method==='Network.loadingFailed')this.syncRequests.delete(msg.params.requestId);
+      if(msg.method==='Runtime.consoleAPICalled') {
+        const failure=safeSyncFailure(msg.params.args);
+        if(failure)this.syncFailures.push(failure);
+      }
       if (msg.method === 'Runtime.exceptionThrown') this.exceptions++;
       if (msg.method === 'Runtime.exceptionThrown' || (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error')) {
         const detail = msg.params.exceptionDetails;
@@ -385,17 +403,33 @@ async function run(executable, output, sync) {
         await until(async () => { const n = await note(b.cdp, marker); return n?.pinned && n?.favorite; }, 'metadata sync', 90000);
       });
       await check('offline edit survives restart and automatically synchronizes', async () => {
+        assert.match(report.qaAccount,/^notes-qa-[a-f0-9-]+@example\.invalid$/);
+        const snapshot=async cdp=>({state:await cdp.value(snapshotExpression).catch(()=>({unavailable:true})),responses:cdp.syncResponses.slice(-40),failures:cdp.syncFailures.slice(-20)});
+        const diagnostic=report.offlineDiagnostics={beforeOffline:await snapshot(b.cdp)};
         await b.cdp.send('Network.enable');
         await b.cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
         await append(b.cdp, ' OFFLINE-RETURN');
         await until(() => b.cdp.value(`(${editorText}).includes('OFFLINE-RETURN')`), 'offline editor update');
         await delay(2000);
         assert.ok(!(await a.cdp.value(editorText)).includes('OFFLINE-RETURN'), 'Offline client unexpectedly uploaded');
+        diagnostic.beforeRestart=await snapshot(b.cdp);
         await b.stop(); b = await launch(executable, profileB);
         const restored=await until(()=>note(b.cdp,marker),'saved offline note after restart');
         await openNote(b.cdp,restored.id);
         assert.ok((await b.cdp.value(editorText)).includes('OFFLINE-RETURN'));
-        await until(() => a.cdp.value(`(${editorText}).includes('OFFLINE-RETURN')`), 'outbox replay after restart', 90000);
+        diagnostic.afterRestart=await snapshot(b.cdp);
+        try {
+          await until(() => a.cdp.value(`(${editorText}).includes('OFFLINE-RETURN')`), 'outbox replay after restart', 90000);
+        } catch(error) {
+          diagnostic.afterTimeout={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+          try {
+            await a.cdp.send('Page.bringToFront');
+            if(a.cdp.activateNative)await a.cdp.activateNative();
+            await delay(2000);
+            diagnostic.afterFocus={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+          } catch {diagnostic.focusProbeUnavailable=true;}
+          throw error;
+        }
         await a.cdp.screenshot(path.join(output, '05-offline-recovery.png'));
       });
       await check('delete only this run’s QA note and sync deletion', async () => {

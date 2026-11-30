@@ -40,7 +40,7 @@ jobs:
         displayName: Download existing release build without rebuilding
       - pwsh: |
           $ErrorActionPreference = 'Stop'
-          node --test tools/packaged-app-test.test.cjs
+          node --test tools/packaged-app-test.test.cjs tools/packaged-sync-diagnostics.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Test harness controls failed' }
           node tools/finalize-desktop-release.cjs stage '${{ target }}' "$env:QA_INPUT" "$env:QA_VERIFIED"
           if ($LASTEXITCODE -ne 0) { throw 'Release artifact hashes/version rejected' }
@@ -58,10 +58,12 @@ jobs:
             if ($install.ExitCode -ne 0) { throw 'Windows installer failed' }
             $executable = Join-Path $destination 'Stellar Notes.exe'
             if (!(Test-Path $executable)) { throw 'Installed Windows executable missing' }
-            $testArgs = @('tools/packaged-app-test.cjs', $executable, $env:QA_REPORTS)
-            if ($env:QA_SYNC -eq 'True') { $testArgs += '--create-qa-account' }
-            node @testArgs
-            if ($LASTEXITCODE -ne 0) { throw 'Packaged Windows tests failed; see safe report' }
+            for ($iteration = 1; $iteration -le 3; $iteration++) {
+              $testArgs = @('tools/packaged-app-test.cjs', $executable, (Join-Path $env:QA_REPORTS "run-$iteration"))
+              if ($env:QA_SYNC -eq 'True') { $testArgs += '--create-qa-account' }
+              node @testArgs
+              if ($LASTEXITCODE -ne 0) { throw 'Packaged Windows tests failed; see safe report' }
+            }
           displayName: Install and test actual Windows release in isolated profiles
           env:
             QA_VERIFIED: $(Agent.TempDirectory)/qa-verified
