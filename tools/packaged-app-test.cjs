@@ -404,33 +404,49 @@ async function run(executable, output, sync) {
       });
       await check('offline edit survives restart and automatically synchronizes', async () => {
         assert.match(report.qaAccount,/^notes-qa-[a-f0-9-]+@example\.invalid$/);
-        const snapshot=async cdp=>({state:await cdp.value(snapshotExpression).catch(()=>({unavailable:true})),responses:cdp.syncResponses.slice(-40),failures:cdp.syncFailures.slice(-20)});
-        const diagnostic=report.offlineDiagnostics={beforeOffline:await snapshot(b.cdp)};
-        await b.cdp.send('Network.enable');
-        await b.cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
-        await append(b.cdp, ' OFFLINE-RETURN');
-        await until(() => b.cdp.value(`(${editorText}).includes('OFFLINE-RETURN')`), 'offline editor update');
-        await delay(2000);
-        assert.ok(!(await a.cdp.value(editorText)).includes('OFFLINE-RETURN'), 'Offline client unexpectedly uploaded');
-        diagnostic.beforeRestart=await snapshot(b.cdp);
-        await b.stop(); b = await launch(executable, profileB);
-        const restored=await until(()=>note(b.cdp,marker),'saved offline note after restart');
-        await openNote(b.cdp,restored.id);
-        assert.ok((await b.cdp.value(editorText)).includes('OFFLINE-RETURN'));
-        diagnostic.afterRestart=await snapshot(b.cdp);
-        try {
-          await until(() => a.cdp.value(`(${editorText}).includes('OFFLINE-RETURN')`), 'outbox replay after restart', 90000);
-        } catch(error) {
-          diagnostic.afterTimeout={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+        const replayDiagnostics=report.offlineDiagnostics={rounds:[]};
+        report.offlineReplayRounds=0;
+        for(let round=1;round<=3;round++) {
+          const offlineMarker='OFFLINE-RETURN-'+round;
+          const expression=snapshotExpression.replace("'OFFLINE-RETURN'",JSON.stringify(offlineMarker));
+          const snapshot=async cdp=>({state:await cdp.value(expression).catch(()=>({unavailable:true})),responses:cdp.syncResponses.slice(-40),failures:cdp.syncFailures.slice(-20)});
+          const diagnostic={round,beforeOffline:await snapshot(b.cdp)};
+          replayDiagnostics.rounds.push(diagnostic);
+          await b.cdp.send('Network.enable');
+          await b.cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+          await append(b.cdp, ' '+offlineMarker);
+          await until(() => b.cdp.value(`(${editorText}).includes(${JSON.stringify(offlineMarker)})`), 'offline editor update round '+round);
+          await delay(2000);
+          assert.ok(!(await a.cdp.value(editorText)).includes(offlineMarker), 'Offline client unexpectedly uploaded');
+          diagnostic.beforeRestart=await snapshot(b.cdp);
+          await b.stop(); b = await launch(executable, profileB);
+          const restored=await until(()=>note(b.cdp,marker),'saved offline note after restart');
+          await openNote(b.cdp,restored.id);
+          assert.ok((await b.cdp.value(editorText)).includes(offlineMarker));
+          diagnostic.afterRestart=await snapshot(b.cdp);
           try {
-            await a.cdp.send('Page.bringToFront');
-            if(a.cdp.activateNative)await a.cdp.activateNative();
-            await delay(2000);
-            diagnostic.afterFocus={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
-          } catch {diagnostic.focusProbeUnavailable=true;}
-          throw error;
+            await until(() => a.cdp.value(`(${editorText}).includes(${JSON.stringify(offlineMarker)})`), 'outbox replay after restart round '+round, 90000);
+          } catch(error) {
+            diagnostic.afterTimeout={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+            try {
+              await a.cdp.send('Page.bringToFront');
+              if(a.cdp.activateNative)await a.cdp.activateNative();
+              await delay(2000);
+              diagnostic.afterFocus={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+            } catch {diagnostic.focusProbeUnavailable=true;}
+            throw error;
+          }
+          const recoveredHtml=await a.cdp.value(editorHtml);
+          assert.equal(recoveredHtml,await b.cdp.value(editorHtml),'Offline replay must preserve identical rich text');
+          assert.match(recoveredHtml,/^(?:<p><br><\/p>){2}/,'Offline replay must preserve leading empty paragraphs');
+          assert.ok(recoveredHtml.includes('<strong>BOLD QA</strong>'));
+          assert.ok(recoveredHtml.includes('RETURN-FROM-B'));
+          for(let previous=1;previous<=round;previous++)assert.equal(recoveredHtml.split('OFFLINE-RETURN-'+previous).length,2,'Each offline edit must occur exactly once');
+          diagnostic.afterReplay={a:await snapshot(a.cdp),b:await snapshot(b.cdp)};
+          report.offlineReplayRounds=round;
+          console.log('PASS offline reconnect round '+round+'/3');
+          await a.cdp.screenshot(path.join(output, '05-offline-recovery-'+round+'.png'));
         }
-        await a.cdp.screenshot(path.join(output, '05-offline-recovery.png'));
       });
       await check('delete only this run’s QA note and sync deletion', async () => {
         // Client A already displays this note; do not navigate it again before selection.
