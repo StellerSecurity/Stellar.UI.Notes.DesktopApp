@@ -1,5 +1,7 @@
 import { IdentityRenewal } from './identity-renewal';
 import { AuthService } from '../services/auth.service';
+import { IdentityAuthService } from '../services/identity-auth.service';
+import { of } from 'rxjs';
 
 describe('Durable identity session renewal', () => {
   const now = Date.parse('2026-11-28T12:00:00Z');
@@ -20,6 +22,45 @@ describe('Durable identity session renewal', () => {
     expect(send).toHaveBeenCalledTimes(1);expect(values.get('ssToken')).toBe(next);
     expect(JSON.parse(values.get('ssIdentitySession')!).keyEnvelope).toBe('unchanged-envelope');
     expect(values.get('notes')).toBe('retained notes');expect(values.get('outbox')).toBe('retained outbox');
+  });
+  it('accepts a fourteen-day renewal and avoids network renewal after hours or days', async () => {
+    const {values,store}=fixture();const send=jasmine.createSpy('renew').and.resolveTo({...response(),expiresAt:new Date(now+14*86400000).toISOString()});
+    let clock=now;const client=new IdentityRenewal(store,send,()=>clock);
+    expect(await client.ensure()).toBe(next);
+    clock+=4*3600000;expect(await client.ensure()).toBe(next);
+    clock=now+13*86400000;expect(await client.ensure()).toBe(next);
+    expect(send).toHaveBeenCalledTimes(1);expect(values.get('notes')).toBe('retained notes');
+    expect(values.get('outbox')).toBe('retained outbox');
+  });
+  it('rejects access replies beyond fourteen days plus the bounded clock tolerance', async () => {
+    const {values,store}=fixture();
+    const meta=JSON.parse(values.get('ssIdentitySession')!);meta.expiresAt=new Date(now-1).toISOString();values.set('ssIdentitySession',JSON.stringify(meta));
+    expect(await new IdentityRenewal(store,async()=>({...response(),expiresAt:new Date(now+14*86400000+120001).toISOString()}),()=>now).ensure()).toBeNull();
+    expect(values.get('ssToken')).toBe(old);expect(values.get('notes')).toBe('retained notes');
+  });
+  it('requests the fixed fourteen-day capability when renewing through the API', async () => {
+    jasmine.clock().install();jasmine.clock().mockDate(new Date(now));
+    try {
+      const {store}=fixture();const post=jasmine.createSpy('post').and.returnValue(of({...response(),expiresAt:new Date(now+14*86400000).toISOString()}));
+      const auth=new IdentityAuthService({post} as any,store as any);
+      expect(await auth.ensureSession()).toBe(next);
+      expect(post.calls.mostRecent().args[0]).toMatch(/\/api\/v2\/auth\/refresh$/);
+      expect(post.calls.mostRecent().args[1].sessionPolicy).toBe('notes-14d-v1');
+      expect(Object.keys(post.calls.mostRecent().args[1]).sort()).toEqual(['refreshToken','requestId','sessionPolicy']);
+    } finally { jasmine.clock().uninstall(); }
+  });
+  it('adds the capability only to renewable login completion', async () => {
+    const url='https://stellaruserapiprod.azurewebsites.net/api/v2/auth/keys';
+    spyOn(window,'fetch').and.resolveTo({ok:true,url,text:async()=>JSON.stringify({version:1,issuer:'https://id.stellarsecurity.com',methodKey:'synthetic-test-key',opaqueKey:'A'.repeat(43)})} as Response);
+    const {store}=fixture();const post=jasmine.createSpy('post').and.returnValue(of({}));
+    const auth=new IdentityAuthService({post} as any,store as any);
+    const client=await (auth as any).loadClient();
+    const body={challengeId:'synthetic',finishLoginRequest:'synthetic-proof'};
+    await client.post('finish-renewable',body);
+    expect(post.calls.mostRecent().args[1]).toEqual({...body,sessionPolicy:'notes-14d-v1'});
+    await client.post('start',{email:'owner@example.invalid',startLoginRequest:'synthetic-start'});
+    expect(post.calls.mostRecent().args[1]).toEqual({email:'owner@example.invalid',startLoginRequest:'synthetic-start'});
+    expect(body).toEqual({challengeId:'synthetic',finishLoginRequest:'synthetic-proof'});
   });
   it('reuses the persisted request identity after a lost response and restart', async () => {
     const {values,store}=fixture();const lost=jasmine.createSpy('lost').and.rejectWith({status:503});

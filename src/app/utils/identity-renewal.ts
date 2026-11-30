@@ -58,7 +58,7 @@ export class IdentityRenewal {
       if (!await current()) return null;
       if (next.accountId !== session.accountId || !access(next.token) || !refresh(next.refreshToken)
         || !Number.isFinite(Date.parse(next.expiresAt)) || Date.parse(next.expiresAt) <= this.now()
-        || Date.parse(next.expiresAt) > this.now() + 17 * 60000
+        || Date.parse(next.expiresAt) > this.now() + 14 * 86400000 + 120000
         || !Number.isFinite(Date.parse(next.refreshExpiresAt)) || Date.parse(next.refreshExpiresAt) <= this.now()
         || Date.parse(next.refreshExpiresAt) > this.now() + 31 * 86400000) throw new Error('identityVerificationFailed');
       const saved = JSON.stringify({ accountId: session.accountId, email: session.email, keyEnvelope: session.keyEnvelope,
