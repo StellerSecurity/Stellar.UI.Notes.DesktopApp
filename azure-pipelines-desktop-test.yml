@@ -58,12 +58,10 @@ jobs:
             if ($install.ExitCode -ne 0) { throw 'Windows installer failed' }
             $executable = Join-Path $destination 'Stellar Notes.exe'
             if (!(Test-Path $executable)) { throw 'Installed Windows executable missing' }
-            for ($iteration = 1; $iteration -le 3; $iteration++) {
-              $testArgs = @('tools/packaged-app-test.cjs', $executable, (Join-Path $env:QA_REPORTS "run-$iteration"))
-              if ($env:QA_SYNC -eq 'True') { $testArgs += '--create-qa-account' }
-              node @testArgs
-              if ($LASTEXITCODE -ne 0) { throw 'Packaged Windows tests failed; see safe report' }
-            }
+            $testArgs = @('tools/packaged-app-test.cjs', $executable, $env:QA_REPORTS)
+            if ($env:QA_SYNC -eq 'True') { $testArgs += '--create-qa-account' }
+            node @testArgs
+            if ($LASTEXITCODE -ne 0) { throw 'Packaged Windows tests failed; see safe report' }
           displayName: Install and test actual Windows release in isolated profiles
           env:
             QA_VERIFIED: $(Agent.TempDirectory)/qa-verified

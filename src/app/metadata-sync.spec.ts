@@ -160,6 +160,25 @@ describe('Open editor server metadata during the typing grace period',()=>{
   expect(f.page.currentNote.base_version).toBe(10);expect(f.state.getPendingMutation('typing-note')).not.toBeNull();
   expect(f.acknowledge).not.toHaveBeenCalled();expect(f.render).not.toHaveBeenCalled();
  });
+ for(const editing of [true,false])it('adopts an acknowledged own-save version without replacing the draft (typing='+editing+')',()=>{
+  const f=editorFixture({last_modified:10,base_version:10},{base_version:5});f.page.typing=editing;
+  f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.render).not.toHaveBeenCalled();
+  expect(f.page.note_text).toBe('<p><br></p><p>Uncommitted composition</p><p><br></p>');
+  f.page.save(null);expect(f.page.currentNote.base_version).toBe(10);
+ });
+ for(const change of [{text:'different body'},{title:'different title'},{protected:true}])it('does not accept an equal-timestamp acknowledgement with changed content '+JSON.stringify(change),()=>{
+  const f=editorFixture({last_modified:10,base_version:10,...change},{base_version:5});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(5);expect(f.render).not.toHaveBeenCalled();
+ });
+ it('does not adopt an own-save acknowledgement while a newer local mutation is pending',()=>{
+  const f=editorFixture({last_modified:10,base_version:10},{base_version:5});f.state.markPendingMutation('typing-note','update',11);f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(5);expect(f.render).not.toHaveBeenCalled();
+ });
+ it('does not roll back an already acknowledged base version',()=>{
+  const f=editorFixture({last_modified:10,base_version:5},{base_version:10});f.page.refreshSyncedNote();
+  expect(f.page.currentNote.base_version).toBe(10);expect(f.render).not.toHaveBeenCalled();
+ });
  it('does not apply an older metadata snapshot',()=>{
   const f=editorFixture({last_modified:5,base_version:5});f.page.refreshSyncedNote();expect(f.page.currentNote.base_version).toBe(10);
  });
