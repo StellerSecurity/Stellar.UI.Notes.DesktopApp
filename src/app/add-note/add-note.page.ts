@@ -551,7 +551,19 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
         void this.navController.navigateRoot('/home');
         return;
       }
-      if (Number(note.last_modified) <= Number(this.currentNote.last_modified)) return;
+      const storedVersion = Number(note.last_modified);
+      const editorVersion = Number(this.currentNote.last_modified);
+      if (storedVersion < editorVersion) return;
+      if (storedVersion === editorVersion) {
+        // Our own upload keeps the edit timestamp but advances its acknowledged
+        // base. Carry that confirmation into the editor before the next save,
+        // without replacing a draft or accepting a different remote document.
+        if (Number(note.base_version) > Number(this.currentNote.base_version ?? 0) &&
+            note.text === this.currentNote.text && (note.title ?? '') === (this.currentNote.title ?? '')) {
+          this.applyLiveNoteToUi({ ...note }, this.note_text, this.note_title, false);
+        }
+        return;
+      }
       if (editing) {
         // A metadata-only update can advance the server version without
         // replacing an active draft or moving the Quill selection. A changed
