@@ -13,7 +13,7 @@ export class IdentityAuthService {
   private renewal: IdentityRenewal;
   constructor(private http: HttpClient, private secure: SecureStorageService) {
     this.renewal = new IdentityRenewal(secure, (refreshToken, requestId) => firstValueFrom(
-      this.http.post<any>(environment.baseUrl + 'api/v2/auth/refresh', {refreshToken, requestId}).pipe(timeout(15000))));
+      this.http.post<any>(environment.baseUrl + 'api/v2/auth/refresh', {refreshToken, requestId, sessionPolicy: 'notes-14d-v1'}).pipe(timeout(15000))));
   }
 
   ensureSession(): Promise<string | null> { return this.renewal.ensure(); }
@@ -39,7 +39,7 @@ export class IdentityAuthService {
         || keys.version !== 1 || keys.issuer !== 'https://id.stellarsecurity.com' || typeof keys.methodKey !== 'string'
         || keys.methodKey.length > 256 || typeof keys.opaqueKey !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(keys.opaqueKey)) throw new Error('identityVerificationFailed');
       return new StellarIdClient(keys, (operation, payload) => firstValueFrom(
-        this.http.post<Record<string, any>>(environment.baseUrl + 'api/v2/auth/' + operation, payload).pipe(timeout(15000)),
+        this.http.post<Record<string, any>>(environment.baseUrl + 'api/v2/auth/' + operation, operation === 'finish-renewable' ? {...payload, sessionPolicy: 'notes-14d-v1'} : payload).pipe(timeout(15000)),
       ));
     } finally { clearTimeout(timer); }
   }

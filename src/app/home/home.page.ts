@@ -228,6 +228,7 @@ export class HomePage implements AfterViewInit {
 
   // 🔐 sync-related (from main branch)
   private pauseSync = false;
+  private viewEntry = 0;
   private hiddenId: string | null = null;
   public isSyncing = false;
   public waitForSync = false;
@@ -645,51 +646,58 @@ export class HomePage implements AfterViewInit {
   // Lifecycle
   // --------------------------------------------------
   async ionViewWillEnter() {
-    await this.authService.initializeAuthState();
-    try { this.accountEmail = JSON.parse(await this.secureStorageService.getItem('ssUser') || '{}').email || ''; }
-    catch { this.accountEmail = ''; }
+    const entry = ++this.viewEntry;
     window.addEventListener('stellar:notes-changed', this.realtimeHint);
     if (this.pauseSync) this.pauseSync = false;
-
-    // read hide_ids from query param (from main branch)
     this.hiddenId = this.activatedRoute.snapshot.queryParamMap.get("hide_ids");
-
-    // if we should force download when coming home
-    if (this.dataService.getForceDownloadOnHome() && this.authService.isLoggedIn && this.hasInternetConnection()) {
-      this.waitForSync = true;
-    } else if (!this.authService.isLoggedIn || !this.hasInternetConnection()) {
-      this.waitForSync = false;
-    }
-
-    // If app does NOT have password challenge, load MK directly from secure storage (from main branch)
-    if (!this.noteService.appHasPasswordChallenge()) {
-      const eakB64 = await this.secureStorageService.getItem("ssEakB64");
-      if (eakB64) {
-        this.mkRaw = this.b64ToBytes(eakB64);
-      }
-    }
-
     this.allTranslations = this.translatorService.allTranslations;
     this.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    this.waitForSync = false;
 
+    // Local persistence is ready before Angular bootstraps. Render it before
+    // waiting for account renewal, the network, or sync-only key loading.
     if (this.noteService.shouldAskForPassword()) {
       this.should_display = false;
-      this.clearSyncUiState({ clearForceDownload: !this.authService.isLoggedIn });
+      this.clearSyncUiState({ clearForceDownload: false });
     } else {
-      this.setData(this.noteService.getNotesAppPassword()); // will send a password, if the app is encrypted.
+      this.setData(this.noteService.getNotesAppPassword());
       this.restoreUiState();
-      await this.restoreLastOpenNote();
-      if (this.shouldAttemptRemoteDownload()) {
-        await this.requestImmediateSync('enter'); // keep interactions made while the download ran
-      } else {
-        this.clearSyncUiState({ clearForceDownload: this.authService.isLoggedIn ? false : true });
-      }
     }
 
     this.checkboxOpened = false;
     this.initializePressGesture();
     this.subscribeNoteUpdated();
     this.registerNetworkListeners();
+    void this.refreshAccountAfterLocalLoad(entry);
+    if (!this.noteService.shouldAskForPassword()) await this.restoreLastOpenNote();
+  }
+
+  private async refreshAccountAfterLocalLoad(entry: number): Promise<void> {
+    try {
+      await this.authService.initializeAuthState();
+      if (entry !== this.viewEntry) {
+        // Navigation must not postpone the app-wide startup download.
+        await this.remoteDownloadSync.requestImmediateSync('resume');
+        return;
+      }
+      try {
+        const owner = JSON.parse(await this.secureStorageService.getItem('ssUser') || '{}');
+        if (entry !== this.viewEntry) return;
+        this.accountEmail = owner.email || '';
+      } catch { if (entry === this.viewEntry) this.accountEmail = ''; }
+
+      if (!this.noteService.appHasPasswordChallenge()) {
+        const eakB64 = await this.secureStorageService.getItem('ssEakB64');
+        if (entry !== this.viewEntry) return;
+        if (eakB64) this.mkRaw = this.b64ToBytes(eakB64);
+      }
+      if (entry !== this.viewEntry) return;
+      if (this.shouldAttemptRemoteDownload()) await this.requestImmediateSync('enter');
+      else this.clearSyncUiState({ clearForceDownload: !this.authService.isLoggedIn });
+    } catch {
+      // A renewal or sync failure cannot hide or replace the local library.
+      if (entry === this.viewEntry) this.clearSyncUiState({ clearForceDownload: false });
+    }
   }
 
   ngAfterViewInit(): void {
@@ -707,6 +715,7 @@ export class HomePage implements AfterViewInit {
   }
 
   ionViewWillLeave() {
+    this.viewEntry++;
     this.onNoteDragEnd();
     clearTimeout(this.scrollPersistTimer);
     this.endFolderDrag();
