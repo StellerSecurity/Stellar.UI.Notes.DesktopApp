@@ -30,11 +30,12 @@ describe('Local-first desktop startup', () => {
   async function fixture(locked = false) {
     const authReady = deferred<void>(), synced = deferred<void>();
     const crypt = new CryptoService();
-    const raw = locked ? crypt.encrypt(JSON.stringify(saved), 'local-test-password') : JSON.stringify(saved);
+    // Fixed legacy snapshots verify compatibility with already saved encrypted data.
+    const raw = locked ? 'U2FsdGVkX198sQepQ3UCJQN72hGilqzCsqKwoHrB3xolda8Hmzi7xEZMaRd+Z/Yoti6KSz2b1zUmVF+7dwlJ4fOekvDYNJa4USIUJ4ChG1Q30ZR92YDQmmZGpOxdh0KPsstda4pdcdDBK2gW8XSfle0KhKzVPd0Skv693VjnlJY14b3rLOiNbuV46M7iHCh+z6H+e7uzEEtItiz3qhxg5gE3qqd/P7szwwd3NLJq+fBqwcxnrkiKKKJJJ4M6k2/AQTaUOavL9ZWm9HGOR/fY7rUB/yGyaJMHAnyJmNQu1AuJvYpBbk4aWzgMxIrcHnaeLceGMlYrc3NGCgIpyHkbowH590Y3MqCZB3SLZbNdDcPHYHF/M3Pr4rqBpui2prgxQkLDDBxI3KEjeLXD4Ub+QY+mLXVLTR0NNbbQnBZJvIU=' : JSON.stringify(saved);
     const write = jasmine.createSpy('write').and.resolveTo();
     const notes = new NotesService({ open: async () => ({ exists: true, notes: raw, trash: '[]', passwordProtected: locked }), write } as any);
     await notes.initializePersistence();
-    notes.setFolders(locked ? crypt.encrypt(JSON.stringify([{ id: 'folder', name: 'Work', last_modified: 100 }]), 'local-test-password') : JSON.stringify([{ id: 'folder', name: 'Work', last_modified: 100 }]));
+    notes.setFolders(locked ? 'U2FsdGVkX194SSZGN+TzAafIY4eRvRxBRhxUCo+MHGiRfNa8JTfUqDhqt3nYXDK1TWEKXLKm28l/qdyrZfpdmTO9nZmw2qvcIhxd7GoaGCk=' : JSON.stringify([{ id: 'folder', name: 'Work', last_modified: 100 }]));
     const auth = { isLoggedIn: false, hasActiveSession: false, initializeAuthState: jasmine.createSpy('renew').and.callFake(() => authReady.promise.then(() => { auth.isLoggedIn = true; auth.hasActiveSession = true; })) };
     const remote = { requestImmediateSync: jasmine.createSpy('download').and.callFake(async () => { synced.resolve(); return false; }) };
     const secure = { getItem: jasmine.createSpy('readSecure').and.callFake(async (key: string) => key === 'ssUser' ? JSON.stringify({ email: 'qa@example.invalid' }) : null) };
