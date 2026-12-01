@@ -3,13 +3,13 @@ import { NoteConflictService, conflictPreview, sameConflictContent } from './not
 import { OutboxStorage } from './outbox-storage.service';
 import { of } from 'rxjs';
 function queue() {
-  let saved: any = [];
+  const saved = new Map<string,any>();
   const storage = {
     create: async () => {},
-    get: async () => JSON.parse(JSON.stringify(saved)),
-    set: jasmine.createSpy('set').and.callFake(async (_key: string, value: any) => {
+    get: async (key:string) => structuredClone(saved.get(key)),
+    set: jasmine.createSpy('set').and.callFake(async (key: string, value: any) => {
       await Promise.resolve();
-      saved = JSON.parse(JSON.stringify(value));
+      saved.set(key,structuredClone(value));
     }),
   };
   const native = { consumeCompleted: async (): Promise<string[]> => [], replaceQueue: async () => {} };

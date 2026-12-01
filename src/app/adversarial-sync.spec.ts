@@ -6,8 +6,8 @@ import { NotesService } from './services/notes.service';
 import { CryptoKeyService } from './services/crypto-key.service';
 
 export function fixture(account = 'account-a') {
-  let saved: any[] = [];
-  const storage = { create: async () => {}, get: async () => structuredClone(saved), set: async (_: string, value: any) => { saved = structuredClone(value); } };
+  const saved = new Map<string,any>();
+  const storage = { create: async () => {}, get: async (key:string) => structuredClone(saved.get(key)), set: async (key: string, value: any) => { saved.set(key,structuredClone(value)); } };
   const native = { replaceQueue: async () => {}, consumeCompleted: async () => [], consumeDownloaded: async () => [] };
   const queue = new OutboxStorage(storage as any);
   const state = new (NotesService as any)({});

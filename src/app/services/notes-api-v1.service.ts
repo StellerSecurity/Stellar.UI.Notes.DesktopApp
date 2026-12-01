@@ -197,7 +197,7 @@ export class NotesApiV1Service {
       });
     }
 
-    const payload = {
+    let payload = {
       op_id: opId ?? crypto?.randomUUID?.() ?? String(Date.now()),
       since: sinceMs || 0,
       require_note_ack: true,
@@ -207,7 +207,9 @@ export class NotesApiV1Service {
 
     // Retain the existing encrypted payload until the server confirms its contents.
     await this.assertCurrentSession(TOKEN, generation);
-    await this.outbox.enqueue(<OutboxOp>{ opId: payload.op_id, type: 'upload', payload, attempt: 0, nextAt: Date.now() }, queueOnly, immediate, generation);
+    const queued = await this.outbox.enqueue(<OutboxOp>{ opId: payload.op_id, type: 'upload', payload, attempt: 0, nextAt: Date.now() }, queueOnly, immediate, generation);
+    if (!queued) return {queued:true,reason:'superseded'};
+    payload = queued.payload;
     await this.assertCurrentSession(TOKEN, generation);
     if (queueOnly) return { queued: true, reason: 'durable' };
     if (!navigator.onLine) return { queued: true, reason: 'offline' };
@@ -216,7 +218,7 @@ export class NotesApiV1Service {
       const res = await firstValueFrom(this.http.post<object>(`${this.base}upload`, payload, { headers }).pipe(timeout(15000)));
       await confirmUpload(this.http, this.base, headers, payload, res);
       await this.assertCurrentSession(TOKEN, generation);
-      await this.outbox.drop([payload.op_id]);
+      await this.outbox.acknowledgeUpload(payload.op_id,payload.notes,generation);
       for (const note of encryptedNotes) {
         const pending = this.notesService.getPendingMutation(note.id);
         if (pending && pending.type !== 'delete' && pending.localUpdatedAt <= Number(note.last_modified)) this.notesService.clearPendingMutation(note.id);

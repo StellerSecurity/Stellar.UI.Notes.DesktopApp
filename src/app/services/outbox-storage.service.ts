@@ -4,6 +4,8 @@ import { Storage as IonicStorage } from '@ionic/storage-angular';
 import { OutboxOp } from '../models/Sync';
 
 const OUTBOX_KEY = 'notes.sync.outbox.v1';
+const CONFIRMED_KEY = 'notes.sync.confirmed-versions.v1';
+type Confirmation = {id:string;version:number;parents:number[]};
 
 @Injectable({ providedIn: 'root' })
 export class OutboxStorage {
@@ -39,11 +41,59 @@ export class OutboxStorage {
     await this.storage.set(OUTBOX_KEY, items);
   }
 
+  private async confirmations(): Promise<Map<string, Confirmation>> {
+    const saved = await this.storage.get(CONFIRMED_KEY);
+    return new Map((Array.isArray(saved) ? saved : []).filter((x:any) =>
+      typeof x?.id === 'string' && Number.isSafeInteger(x.version) && x.version > 0 &&
+      Array.isArray(x.parents) && x.parents.length <= 128 && x.parents.every((n:any) => Number.isSafeInteger(n) && n >= 0 && n < x.version)
+    ).map((x:Confirmation) => [x.id,x]));
+  }
+
+  private applyConfirmations(op: OutboxOp, confirmed: Map<string, Confirmation>): OutboxOp {
+    if (op.type !== 'upload' || op.conflict) return op;
+    let changed = false;
+    const notes = op.payload.notes.map(note => {
+      const receipt = confirmed.get(note.id);
+      // Only carry forward our own confirmed ancestry, never an arbitrary remote
+      // version, an older snapshot, or a conflict awaiting the user's decision.
+      if (!receipt || Number(note.last_modified) <= receipt.version ||
+          !receipt.parents.includes(Number(note.base_version ?? 0))) return note;
+      changed = true;
+      return {...note,base_version:receipt.version};
+    });
+    if (!changed) return op;
+    const opId = crypto.randomUUID(); // A changed wire body needs a new idempotency ID.
+    return {...op,opId,payload:{...op.payload,op_id:opId,notes}};
+  }
+
+  /** Persist server-confirmed ancestry before dropping the accepted ciphertext. */
+  async acknowledgeUpload(opId:string, notes:ReadonlyArray<any>, generation=this.generation):Promise<void> {
+    await this.exclusive(async () => {
+      if (generation !== this.generation) throw Error('Note session changed');
+      const confirmed = await this.confirmations();
+      for (const note of notes) {
+        const version = Number(note.last_modified), base = Number(note.base_version ?? 0);
+        if (typeof note.id !== 'string' || !Number.isSafeInteger(version) || version <= 0 ||
+            !Number.isSafeInteger(base) || base < 0 || base >= version) continue;
+        const previous = confirmed.get(note.id);
+        if (previous && previous.version >= version) continue;
+        const parents = [...new Set([base,...(previous?.version === base ? previous.parents : [])])].slice(0,128);
+        confirmed.set(note.id,{id:note.id,version,parents});
+      }
+      if (generation !== this.generation) throw Error('Note session changed');
+      await this.storage.set(CONFIRMED_KEY,Array.from(confirmed.values()));
+      if (generation !== this.generation) throw Error('Note session changed');
+      const items = (await this.read()).filter(item => item.opId !== opId);
+      await this.write(items.map(item => this.applyConfirmations(item,confirmed)));
+    });
+  }
+
   /** Add a new operation to the queue (FIFO). */
   async enqueue(op: OutboxOp, coalesce = false, immediate = false, generation = this.generation) {
     return this.exclusive(async () => {
       let items = await this.read();
       if (generation !== this.generation) throw new Error('Note session changed');
+      op = this.applyConfirmations(op,await this.confirmations());
       // Only compact complete single-note snapshots, never folder/batch/delete operations.
       const single = (item: OutboxOp) => item.type === 'upload' && item.payload.notes?.length === 1
         && !(item.payload as any).folders?.length && !item.payload.deleted_ids?.length;
@@ -63,6 +113,7 @@ export class OutboxStorage {
       const index = items.findIndex(item => item.opId === op.opId);
       if (index < 0) items.push(op); else items[index] = op;
       await this.write(items);
+      return op;
     });
   }
 
@@ -71,8 +122,14 @@ export class OutboxStorage {
    * Use `drop()` to remove after successful processing.
    */
   async peekBatch(limit = 50, now = Date.now()): Promise<OutboxOp[]> {
-    const items = await this.read();
-    return items.filter(x => !x.conflict && (x.nextAt ?? 0) <= now).slice(0, limit);
+    return this.exclusive(async () => {
+      const items = await this.read();
+      if (!items.length) return [];
+      const confirmed = await this.confirmations();
+      const current = items.map(item => this.applyConfirmations(item,confirmed));
+      if (current.some((item,index) => item !== items[index])) await this.write(current);
+      return current.filter(x => !x.conflict && (x.nextAt ?? 0) <= now).slice(0, limit);
+    });
   }
 
   /** Remove a set of operations by id (after successful processing). */
@@ -117,6 +174,6 @@ export class OutboxStorage {
   /** Optional: clear everything (use with care). */
   async clear(): Promise<void> {
     this.sessionGeneration++;
-    await this.exclusive(() => this.write([]));
+    await this.exclusive(async () => {await this.storage.set(CONFIRMED_KEY,[]);await this.write([]);});
   }
 }
