@@ -1,0 +1,23 @@
+Mac packaging and migration gates
+
+Run npm run test:mac-release and npm run test:desktop-release before release preparation. Azure's existing desktop build pipeline also runs the Mac packaging/evidence contracts on every PR targeting main, without installing packages. Windows/Linux packaging jobs retain their main-only condition.
+
+The configured desktop-after-pack hook retains the reviewed Linux launcher and writes the source-defined Mac updater metadata for EVERY Mac target, including --dir. It runs before Developer ID signing. Wrong existing metadata is rejected rather than overwritten. The Mac build command checks the resulting bundle again.
+
+For a separately prepared unsigned app, use:
+  npm run release:mac:prepare -- "/absolute/path/Stellar Notes.app"
+
+Never add or change app-update.yml after signing. The finalizer checks the signed candidate, regenerates its ZIP, extracts that ZIP into a private temporary directory, validates Apple's full seal, and compares updater metadata, app.asar, executable, Info.plist and resource seal with the candidate. A missing file, wrong feed, mismatched payload or invalid seal stops finalization.
+
+Creating signed OTA files does not prove an installed update worked. Before publication run:
+  npm run release:mac:verify-upgrade -- RECEIPT APP FINAL_ZIP FULL_SOURCE_SHA MIGRATION_POLICY PUBLIC_RELEASE_NOTES
+
+The receipt is produced by the actual isolated signed-app migration test, not hand-written from unit-test results. Its schema is version 1, mode actual-packaged-upgrade, platform darwin and arch arm64. It binds source, fromVersion, toVersion, zipSha256, appAsarSha256 and updaterConfigSha256. It requires candidateSignatureVerified, updaterConfigurationVerified, candidateAutomaticDiscoveryVerified, upgradeInstalled, savedDataPreserved and secondRestartPassed. All are literal true, and baselineConfigurationFixture must be false.
+
+Use the automatic-upgrade policy only when the unmodified published baseline discovers the update normally: automaticBaselineDiscoveryVerified must be true. Injected updateConfigPath/feed metadata, mocked transport or an altered baseline is fixture-only evidence and cannot pass this policy.
+
+Some historical Mac packages lacked app-update.yml. Their already-published bytes are immutable and cannot discover updates normally. For those versions, the distinct manual-install-required policy requires an actual manual replacement of the unmodified old app with the final signed candidate, preservation of the same isolated user-data profile and second restart, legacyBaselineMissingUpdaterConfig=true, manualInstallPreservedData=true and automaticBaselineDiscoveryVerified=false. It also requires normal automatic discovery from the corrected candidate and public release notes that disclose the version-specific manual installation requirement. Bind the exact public notes with releaseNotesSha256. This is a declared migration path, not an automatic-upgrade pass.
+
+Corruption rejection must capture electron-updater's actual error code ERR_CHECKSUM_MISMATCH and its "sha512 checksum mismatch, expected ..., got ..." message. ENOENT, missing configuration, cancellation, timeout or a generic failure NEVER counts as a successful corruption test.
+
+Node unit tests exercise these gates with synthetic evidence only. They do not prove an actual Apple-signed update, notarization, stock-baseline discovery or data migration. Keep the actual migration pending until the signed-app harness completes. No dependency installation, signing key, production profile or publication is required by these contract tests.

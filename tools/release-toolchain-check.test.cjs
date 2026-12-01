@@ -11,7 +11,7 @@ test('rejects unsupported build Node before dependency installation', () => {
 });
 
 function fixture() {
-  const pkg = { dependencies: {}, devDependencies: {}, build: { linux: { executableArgs: [] }, afterPack: 'tools/linux-after-pack.cjs' } };
+  const pkg = { dependencies: {}, devDependencies: {}, build: { linux: { executableArgs: [] }, afterPack: 'tools/desktop-after-pack.cjs' } };
   for (const name of ['electron', 'electron-builder', '@angular/compiler-cli', '@angular-devkit/build-angular', 'typescript']) pkg.devDependencies[name] = versions[name][0];
   for (const name of ['@angular/core', 'quill', 'ngx-quill', 'electron-updater']) pkg.dependencies[name] = versions[name][0];
   const lock = { packages: { '': { dependencies: { ...pkg.dependencies }, devDependencies: { ...pkg.devDependencies } } } };

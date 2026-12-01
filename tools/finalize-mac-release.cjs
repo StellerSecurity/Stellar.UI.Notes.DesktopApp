@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+const {check: checkMacUpdater, compare: compareMacApps} = require('./mac-updater-config.cjs');
 
 const PUBLIC_KEY = 'OGCBFiL/edNJ/hzctTN7A89YBRtBygopfmCDhLi75zs=';
 const TEAM_ID = '7VYLUCU756';
@@ -119,11 +120,11 @@ async function finalize() {
   if (lock.version !== version || lock.packages?.['']?.version !== version) {
     throw new Error('package.json and package-lock.json versions must match.');
   }
-  const keys = signingKey(process.env.STELLAR_RELEASE_ED25519_SK_BASE64);
   const dist = path.join(root, 'dist');
   const output = path.join(dist, `ota-${version}`);
   if (fs.existsSync(output)) throw new Error(`${output} already exists; preserve it before creating another release.`);
   const app = path.join(dist, 'mac-arm64', 'Stellar Notes.app');
+  checkMacUpdater(app, pkg);
   const dmg = path.join(dist, dmgName);
   const info = path.join(app, 'Contents', 'Info.plist');
   regularFile(dmg, 2 * 1024 ** 3);
@@ -142,10 +143,17 @@ async function finalize() {
   run('/usr/bin/xcrun', ['stapler', 'validate', app]);
   run('/usr/bin/xcrun', ['stapler', 'validate', dmg]);
   run('/usr/sbin/spctl', ['--assess', '--type', 'execute', app]);
+  const keys = signingKey(process.env.STELLAR_RELEASE_ED25519_SK_BASE64);
   const staging = fs.mkdtempSync(path.join(dist, '.ota-staging-'));
+  const archiveCheck = fs.mkdtempSync(path.join(dist, '.ota-archive-check-'));
   try {
     // The original builder ZIP predates app stapling and must not be reused.
     run('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, path.join(staging, zipName)]);
+    run('/usr/bin/ditto', ['-x', '-k', path.join(staging, zipName), archiveCheck]);
+    const extracted = path.join(archiveCheck, 'Stellar Notes.app');
+    // Verify what will actually be downloaded, not only the pre-ZIP directory.
+    run('/usr/bin/codesign', ['--verify', '--deep', '--strict', extracted]);
+    compareMacApps(app, extracted, pkg);
     fs.copyFileSync(dmg, path.join(staging, dmgName), fs.constants.COPYFILE_EXCL);
     for (const name of [zipName, dmgName]) {
       const file = path.join(staging, name);
@@ -154,9 +162,11 @@ async function finalize() {
     await writeMetadata(staging, version, keys);
     fs.renameSync(staging, output);
     console.log(`Prepared six finalized release files in ${output}`);
-    console.log('Apple signature, stapling, OTA key and final artifact hashes checked. Nothing was uploaded.');
+    console.log('Apple signature, stapling, updater configuration, ZIP payload and OTA hashes checked. Nothing was uploaded.');
+    console.log('Publication remains pending actual signed migration evidence: run release:mac:verify-upgrade with the final ZIP, explicit migration policy and public release notes.');
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
+    fs.rmSync(archiveCheck, { recursive: true, force: true });
   }
 }
 

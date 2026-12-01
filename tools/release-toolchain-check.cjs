@@ -61,7 +61,7 @@ function validate(pkg, lock, readInstalled) {
     }
   }
   if (!Array.isArray(pkg.build?.linux?.executableArgs) || pkg.build.linux.executableArgs.length !== 0) errors.push('Linux must not inject launcher arguments');
-  if (pkg.build?.afterPack !== 'tools/linux-after-pack.cjs') errors.push('Linux sandbox launcher hook missing');
+  if (pkg.build?.afterPack !== 'tools/desktop-after-pack.cjs') errors.push('Desktop packaging hook missing (Linux sandbox launcher and Mac updater configuration)');
   if (errors.length) throw new Error(errors.join('\n'));
 }
 
