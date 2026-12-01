@@ -3,7 +3,7 @@ import { FolderOrder, FolderSort } from '../utils/folder-order';
 import { translateText as t } from '../i18n';
 import { desktopNoteDate, desktopNoteMonth, selectionRange } from '../utils/desktop-note-presentation';
 import { AppSettingsPage } from '../app-settings/app-settings.page';
-import { nextNoteVersion } from '../utils/note-version';
+import { nextNoteVersion, nextLocalRevision } from '../utils/note-version';
 import { unwrapLocalAppKey, wrapLocalAppKey, isModernLocalAppKey } from '../utils/local-app-key';
 import { NoteV1 } from '../models/NoteV1';
 import { matchesNoteSearch, noteSearchText, notePreviewText } from '../utils/note-search';
@@ -1216,7 +1216,7 @@ export class HomePage implements AfterViewInit {
     this.notes = this.notes.map((note: any) => {
       if (!ids.has(note.id) || note.deleted || ((note.folder ?? '') === nextFolderName && this.normalizeFolderId(note.folder_id) === this.normalizeFolderId(folderId))) return note;
       changedIds.push(note.id);
-      return { ...note, folder: nextFolderName, folder_id: folderId, last_modified: now };
+      return { ...note, ...nextLocalRevision(note), folder: nextFolderName, folder_id: folderId, last_modified: now };
     });
     if (!changedIds.length) return;
     for (const id of changedIds) this.noteService.markPendingMutation(id, 'move', now);
@@ -1532,7 +1532,7 @@ export class HomePage implements AfterViewInit {
       if (note?.folder_id !== folder.id && (note?.folder ?? '') !== previousName) {
         return note;
       }
-      return { ...note, folder: nextName, folder_id: folder.id, last_modified: now };
+      return { ...note, ...nextLocalRevision(note), folder: nextName, folder_id: folder.id, last_modified: now };
     });
 
     if (this.activeFolderName === previousName) {
@@ -1610,7 +1610,7 @@ export class HomePage implements AfterViewInit {
           role: 'destructive',
           handler: async () => {
             const now = nextNoteVersion(this.notes ?? []);
-            this.notes = (this.notes ?? []).map((note: any) => (note?.folder === folderName ? { ...note, folder: '', folder_id: null, last_modified: now } : note));
+            this.notes = (this.notes ?? []).map((note: any) => (note?.folder === folderName ? { ...note, ...nextLocalRevision(note), folder: '', folder_id: null, last_modified: now } : note));
             const storedFolders = this.getStoredFolders(this.noteService.getNotesAppPassword()).filter((folder) => (folder.name ?? '').toLowerCase() !== folderName.toLowerCase());
             const targetFolder = this.folders.find((folder) => String(folder?.name ?? '').trim().toLowerCase() === folderName.trim().toLowerCase());
             const deletedFolder = { id: String(targetFolder?.id ?? '').trim() || (crypto?.randomUUID?.() ?? String(now)), name: folderName, last_modified: now, deleted: true };
@@ -1654,13 +1654,13 @@ export class HomePage implements AfterViewInit {
       if (!Array.isArray(notes)) throw new Error('Invalid notes storage');
       const current = notes.find((note: any) => note.id === noteId && !note.deleted);
       if (!current) return;
-      const changed = { ...current, [flag]: !current[flag], last_modified: nextNoteVersion(notes) };
+      const changed = { ...current, ...nextLocalRevision(current), [flag]: !current[flag], last_modified: nextNoteVersion(notes) };
       this.notes = notes.map((note: any) => note.id === noteId ? changed : note);
       this.noteService.markPendingMutation(noteId, flag === 'pinned' ? 'pin' : 'favorite', changed.last_modified);
       this.persistNotes();
       // The open editor shares this object; its next keystroke must retain the flag.
       if (this.noteService.currentNote?.id === noteId) {
-        Object.assign(this.noteService.currentNote, { [flag]: changed[flag], last_modified: changed.last_modified });
+        Object.assign(this.noteService.currentNote, { [flag]: changed[flag], last_modified: changed.last_modified,local_revision_id:changed.local_revision_id,local_revision_parents:changed.local_revision_parents });
       }
       if (this.authService.isLoggedIn) {
         await this.notesApiServiceV1.upload(0, [changed], undefined, [], true, true);
@@ -1788,6 +1788,11 @@ export class HomePage implements AfterViewInit {
   }
 
   private persistNotes(): void {
+    const current=this.noteService.currentNote;
+    const saved=(this.notes ?? []).find((note:any)=>note.id===current?.id);
+    if (current && saved && saved.text===current.text && (saved.title ?? '')===(current.title ?? '') && Number(saved.last_modified)>=Number(current.last_modified)) {
+      current.local_revision_id=saved.local_revision_id;current.local_revision_parents=saved.local_revision_parents ?? [];
+    }
     if (this.noteService.appHasPasswordChallenge()) {
       const encryptedNotesSave = this.cryptoService.encrypt(JSON.stringify(this.notes), this.noteService.getNotesAppPassword());
       this.noteService.setNotes(encryptedNotesSave);

@@ -5,7 +5,7 @@ import { OutboxOp } from '../models/Sync';
 
 const OUTBOX_KEY = 'notes.sync.outbox.v1';
 const CONFIRMED_KEY = 'notes.sync.confirmed-versions.v1';
-type Confirmation = {id:string;version:number;parents:number[]};
+type Confirmation = {id:string;version:number;parents:number[];revisionId:string};
 
 @Injectable({ providedIn: 'root' })
 export class OutboxStorage {
@@ -44,7 +44,7 @@ export class OutboxStorage {
   private async confirmations(): Promise<Map<string, Confirmation>> {
     const saved = await this.storage.get(CONFIRMED_KEY);
     return new Map((Array.isArray(saved) ? saved : []).filter((x:any) =>
-      typeof x?.id === 'string' && Number.isSafeInteger(x.version) && x.version > 0 &&
+      typeof x?.id === 'string' && typeof x.revisionId === 'string' && x.revisionId.length>0 && Number.isSafeInteger(x.version) && x.version > 0 &&
       Array.isArray(x.parents) && x.parents.length <= 128 && x.parents.every((n:any) => Number.isSafeInteger(n) && n >= 0 && n < x.version)
     ).map((x:Confirmation) => [x.id,x]));
   }
@@ -56,7 +56,8 @@ export class OutboxStorage {
       const receipt = confirmed.get(note.id);
       // Only carry forward our own confirmed ancestry, never an arbitrary remote
       // version, an older snapshot, or a conflict awaiting the user's decision.
-      if (!receipt || Number(note.last_modified) <= receipt.version ||
+      const localParents = op.localLineage?.[note.id]?.parents;
+      if (!receipt || !Array.isArray(localParents) || !localParents.includes(receipt.revisionId) || Number(note.last_modified) <= receipt.version ||
           !receipt.parents.includes(Number(note.base_version ?? 0))) return note;
       changed = true;
       return {...note,base_version:receipt.version};
@@ -67,18 +68,19 @@ export class OutboxStorage {
   }
 
   /** Persist server-confirmed ancestry before dropping the accepted ciphertext. */
-  async acknowledgeUpload(opId:string, notes:ReadonlyArray<any>, generation=this.generation):Promise<void> {
+  async acknowledgeUpload(opId:string, notes:ReadonlyArray<any>, generation=this.generation, lineage:OutboxOp['localLineage']={}):Promise<void> {
     await this.exclusive(async () => {
       if (generation !== this.generation) throw Error('Note session changed');
       const confirmed = await this.confirmations();
       for (const note of notes) {
         const version = Number(note.last_modified), base = Number(note.base_version ?? 0);
-        if (typeof note.id !== 'string' || !Number.isSafeInteger(version) || version <= 0 ||
+        const revisionId = lineage?.[note.id]?.revisionId;
+        if (typeof note.id !== 'string' || typeof revisionId !== 'string' || !revisionId.length || !Number.isSafeInteger(version) || version <= 0 ||
             !Number.isSafeInteger(base) || base < 0 || base >= version) continue;
         const previous = confirmed.get(note.id);
         if (previous && previous.version >= version) continue;
         const parents = [...new Set([base,...(previous?.version === base ? previous.parents : [])])].slice(0,128);
-        confirmed.set(note.id,{id:note.id,version,parents});
+        confirmed.set(note.id,{id:note.id,version,parents,revisionId});
       }
       if (generation !== this.generation) throw Error('Note session changed');
       await this.storage.set(CONFIRMED_KEY,Array.from(confirmed.values()));

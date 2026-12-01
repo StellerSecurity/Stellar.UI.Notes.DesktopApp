@@ -266,6 +266,8 @@ export class RemoteDownloadSyncService {
 
         const normalizedServerNote = {
           ...s,
+          local_revision_id: Number(s.last_modified) === Number(local?.last_modified) && decryptedText === local?.text && decryptedTitle === (local?.title ?? '') ? local?.local_revision_id : undefined,
+          local_revision_parents: Number(s.last_modified) === Number(local?.last_modified) && decryptedText === local?.text && decryptedTitle === (local?.title ?? '') ? local?.local_revision_parents ?? [] : [],
           text: decryptedText,
           title: decryptedTitle,
           favorite: !!(s.favorite ?? local?.favorite),

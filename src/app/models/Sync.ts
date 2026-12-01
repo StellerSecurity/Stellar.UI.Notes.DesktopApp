@@ -20,6 +20,7 @@ export interface DeletePayload {
 export type AnyPayload = UploadPayload | DeletePayload;
 
 export interface OutboxOp {
+  localLineage?: Record<string,{revisionId:string;parents:string[]}>;
   conflict?: boolean;
   opId: string;         // mirrors payload.op_id
   type: OutboxOpType;   // 'upload' | 'delete'

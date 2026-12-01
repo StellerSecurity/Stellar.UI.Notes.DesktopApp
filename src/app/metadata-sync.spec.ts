@@ -210,7 +210,7 @@ describe('Durable own-upload confirmation ancestry',()=>{
    spyOn<any>(worker,'isOnline').and.resolveTo(true);
    return {queue,api,worker};
   }
-  const snapshot=(version:number,base=10):any=>({id:'confirmed-note',text:'<p><br></p><p>Saved '+version+'</p><p><br></p>',title:'Synthetic',last_modified:version,base_version:base});
+  const snapshot=(version:number,base=10):any=>({id:'confirmed-note',text:'<p><br></p><p>Saved '+version+'</p><p><br></p>',title:'Synthetic',last_modified:version,base_version:base,local_revision_id:'local-'+version,local_revision_parents:['local-'+(version-10)]});
   return {saved,storage,http,received,client,snapshot,version:()=>serverVersion};
  }
  it('uploads three offline edits after successive restarts even before the editor receives its own download echo',async()=>{
@@ -224,6 +224,17 @@ describe('Durable own-upload confirmation ancestry',()=>{
   }
   expect(f.received.map(n=>n.base_version)).toEqual([10,20,30]);
  });
+ it('retains an independent branch from the same old base instead of overwriting an accepted edit',async()=>{
+  const f=setup(),c=f.client();await c.api.upload(0,[f.snapshot(20)]);
+  const independent=f.snapshot(30);independent.local_revision_parents=['local-10'];
+  await c.api.upload(0,[independent],undefined,[],true,true);await c.worker.trySync();
+  expect(f.version()).toBe(20);const [retained]=await c.queue.getAll();expect(retained.conflict).toBeTrue();
+  expect(retained.payload.notes[0].base_version).toBe(10);
+ });
+ it('keeps local edit lineage off the server wire',async()=>{
+  const f=setup();await f.client().api.upload(0,[f.snapshot(20)]);
+  expect(f.received[0].local_revision_id).toBeUndefined();expect(f.received[0].local_revision_parents).toBeUndefined();
+ });
  it('uses the confirmed payload for a direct upload too',async()=>{
   const f=setup();await f.client().api.upload(0,[f.snapshot(20)]);
   await f.client().api.upload(0,[f.snapshot(30)]);
@@ -233,32 +244,32 @@ describe('Durable own-upload confirmation ancestry',()=>{
   const f=setup(),c=f.client();
   await c.api.upload(0,[f.snapshot(20)],undefined,[],true,true);const first=(await c.queue.getAll())[0];
   await c.api.upload(0,[f.snapshot(30)],undefined,[],true,true);const later=(await c.queue.getAll())[0];
-  await c.queue.acknowledgeUpload(first.opId,first.payload.notes);
+  await (c.queue as any).acknowledgeUpload(first.opId,first.payload.notes,c.queue.generation,first.localLineage);
   const [updated]=await c.queue.getAll();expect(updated.opId).not.toBe(later.opId);expect(updated.payload.op_id).toBe(updated.opId);
   expect(updated.payload.notes[0]).toEqual({...later.payload.notes[0],base_version:20});
  });
  for(const variant of ['conflict','unknown base','older snapshot'])it('preserves '+variant+' instead of silently rebasing it',async()=>{
   const f=setup(),c=f.client();await c.api.upload(0,[f.snapshot(20)],undefined,[],true,true);const first=(await c.queue.getAll())[0];
-  const other:any={opId:'retained',type:'upload',payload:{op_id:'retained',notes:[f.snapshot(variant==='older snapshot'?15:30,variant==='unknown base'?11:10)]},conflict:variant==='conflict',nextAt:0};
-  await c.queue.enqueue(other);await c.queue.acknowledgeUpload(first.opId,first.payload.notes);
+  const other:any={opId:'retained',type:'upload',payload:{op_id:'retained',notes:[f.snapshot(variant==='older snapshot'?15:30,variant==='unknown base'?11:10)]},localLineage:{'confirmed-note':{revisionId:'local-30',parents:['local-20']}},conflict:variant==='conflict',nextAt:0};
+  await c.queue.enqueue(other);await (c.queue as any).acknowledgeUpload(first.opId,first.payload.notes,c.queue.generation,first.localLineage);
   expect((await c.queue.getAll()).find(n=>n.opId==='retained')).toEqual(other);
  });
  it('repairs queued descendants after interruption between receipt persistence and queue persistence',async()=>{
   const f=setup(),c=f.client();await c.api.upload(0,[f.snapshot(20)],undefined,[],true,true);const first=(await c.queue.getAll())[0];
   await c.api.upload(0,[f.snapshot(30)],undefined,[],true,true);
   const set=f.storage.set;let fail=true;spyOn(f.storage,'set').and.callFake(async(k,v)=>{if(k==='notes.sync.outbox.v1'&&fail){fail=false;throw Error('synthetic disk failure');}await set(k,v);});
-  await expectAsync(c.queue.acknowledgeUpload(first.opId,first.payload.notes)).toBeRejected();
+  await expectAsync((c.queue as any).acknowledgeUpload(first.opId,first.payload.notes,c.queue.generation,first.localLineage)).toBeRejected();
   const restored=f.client();const due=await restored.queue.peekBatch();
   expect(due.length).toBe(1);expect(due[0].payload.notes[0].last_modified).toBe(30);expect(due[0].payload.notes[0].base_version).toBe(20);
  });
  it('keeps the accepted ciphertext queued if confirmation persistence fails',async()=>{
   const f=setup(),c=f.client();await c.api.upload(0,[f.snapshot(20)],undefined,[],true,true);const first=(await c.queue.getAll())[0];
   const set=f.storage.set;spyOn(f.storage,'set').and.callFake(async(k,v)=>{if(k==='notes.sync.confirmed-versions.v1')throw Error('synthetic disk failure');await set(k,v);});
-  await expectAsync(c.queue.acknowledgeUpload(first.opId,first.payload.notes)).toBeRejected();expect(await c.queue.getAll()).toEqual([first]);
+  await expectAsync((c.queue as any).acknowledgeUpload(first.opId,first.payload.notes,c.queue.generation,first.localLineage)).toBeRejected();expect(await c.queue.getAll()).toEqual([first]);
  });
  it('clears confirmation ancestry on logout and rejects an acknowledgement from the previous session',async()=>{
   const f=setup(),c=f.client();await c.api.upload(0,[f.snapshot(20)]);const generation=c.queue.generation;
-  await c.queue.clear();await expectAsync(c.queue.acknowledgeUpload('old',[f.snapshot(30)],generation)).toBeRejected();
+  await c.queue.clear();await expectAsync((c.queue as any).acknowledgeUpload('old',[f.snapshot(30)],generation)).toBeRejected();
   await c.api.upload(0,[f.snapshot(30)],undefined,[],true,true);
   expect((await c.queue.getAll())[0].payload.notes[0].base_version).toBe(10);
  });
