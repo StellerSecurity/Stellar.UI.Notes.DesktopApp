@@ -256,11 +256,12 @@ describe('Desktop design interactions', () => {
     await p.assignNotesToFolder(['a','b','a','d'],'Work');
     expect(write).toHaveBeenCalledTimes(1); expect(stored).not.toContain('Current body');
     const saved=JSON.parse(p.cryptoService.decrypt(stored,password));
-    expect(saved[0]).toEqual({...latest[0],folder:'Work',folder_id:'work',last_modified:saved[0].last_modified});
-    expect(saved[1]).toEqual({...latest[1],folder:'Work',folder_id:'work',last_modified:saved[0].last_modified});
+    expect(saved[0]).toEqual({...latest[0],folder:'Work',folder_id:'work',last_modified:saved[0].last_modified,local_revision_id:jasmine.stringMatching(/^[0-9a-f-]{36}$/),local_revision_parents:[]});
+    expect(saved[1]).toEqual({...latest[1],folder:'Work',folder_id:'work',last_modified:saved[0].last_modified,local_revision_id:jasmine.stringMatching(/^[0-9a-f-]{36}$/),local_revision_parents:[]});
     expect(saved[0].last_modified).toBeGreaterThan(13); expect(saved.slice(2)).toEqual(latest.slice(2));
     expect(p.noteService.markPendingMutation.calls.allArgs()).toEqual([['a','move',saved[0].last_modified],['b','move',saved[0].last_modified]]);
     expect(p.listOfCheckedCheckboxes).toEqual([]); expect(p.noteService.currentNote.folder).toBe('Work');
+    expect(p.noteService.currentNote.local_revision_id).toBe(saved[0].local_revision_id);
   });
   it('keeps sidebar and account menu on the same restored session state', async () => {
     const secure={getItem:async(key:string)=>key==='ssToken'?'synthetic-token':JSON.stringify({email:'fixture@example.invalid'})};

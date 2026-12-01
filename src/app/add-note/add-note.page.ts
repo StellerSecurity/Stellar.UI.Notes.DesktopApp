@@ -2,7 +2,7 @@ import { translateText as t, formatAppDate } from '../i18n';
 import { unwrapLocalAppKey } from '../utils/local-app-key';
 import { RemoteDownloadSyncService } from '../services/remote-download-sync.service';
 import { SyncWorkerService } from '../services/sync-worker.service';
-import { nextNoteVersion } from '../utils/note-version';
+import { nextNoteVersion, nextLocalRevision } from '../utils/note-version';
 import { Component, ViewChild, OnDestroy, AfterViewInit, HostListener } from '@angular/core';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import {
@@ -361,6 +361,8 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
     this.currentNote.pinned = !!note.pinned;
     this.currentNote.last_modified = note.last_modified;
     this.currentNote.base_version = note.base_version;
+    this.currentNote.local_revision_id = note.local_revision_id;
+    this.currentNote.local_revision_parents = note.local_revision_parents ?? [];
     this.currentNote.title = note.title;
     this.currentNote.folder = (note.folder ?? '').trim();
     this.currentNote.folder_id = this.normalizeFolderId((note as any).folder_id);
@@ -742,6 +744,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
     const formattedDate = formatAppDate(Date.now(), {weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
 
     const note: NoteV1 = {
+      ...nextLocalRevision(this.currentNote),
       base_version: this.currentNote?.base_version,
       id: this.notes_id,
       title: encryptedTitle && encryptedTitle.length ? encryptedTitle : formattedDate,
@@ -950,6 +953,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
         const updated: NoteV1 = {
           ...note,
           ...(this.currentNote as NoteV1),
+          ...nextLocalRevision(note),
           last_modified: Date.now(),
         };
         newNotes.push(updated);
@@ -991,6 +995,7 @@ export class AddNotePage implements AfterViewInit, OnDestroy {
               if (this.notes[i].id === this.notes_id) {
                 this.notes[i].text = this.note_text;
                 this.notes[i].title = this.note_title;
+                Object.assign(this.notes[i],nextLocalRevision(this.notes[i]));
                 this.notes[i].last_modified = nextNoteVersion([this.notes[i]]);
                 this.notes[i].protected = false;
                 this.currentNote = this.notes[i];

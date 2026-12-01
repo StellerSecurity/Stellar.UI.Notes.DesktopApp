@@ -60,8 +60,8 @@ import { NotesService } from './services/notes.service';
 import { AddNotePage } from './add-note/add-note.page';
 
 function queue() {
- let saved: any[] = [];
- return new OutboxStorage({create: async () => {}, get: async () => JSON.parse(JSON.stringify(saved)), set: async (_: string, value: any[]) => { await Promise.resolve(); saved = JSON.parse(JSON.stringify(value)); }} as any);
+ const saved = new Map<string,any>();
+ return new OutboxStorage({create: async () => {}, get: async (key:string) => structuredClone(saved.get(key)), set: async (key: string, value: any[]) => { await Promise.resolve(); saved.set(key,structuredClone(value)); }} as any);
 }
 const op = (id: string): any => ({opId:id,type:'upload',payload:{op_id:id,since:0,notes:[{id,text:'cipher',last_modified:100}]},attempt:0,nextAt:0});
 function worker(q: OutboxStorage, post: any): SyncWorkerService {

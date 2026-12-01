@@ -172,6 +172,7 @@ export class NotesApiV1Service {
 
     // 2) Encrypt each note body + title + folder metadata via CryptoKeyService (MK in RAM)
     const encryptedNotes: any[] = [];
+    const localLineage: NonNullable<OutboxOp['localLineage']> = Object.create(null);
     for (const rawNote of this.notesService.dedupeNotes(normalizeNoteSyncFlagsList(notes) as any[])) {
       const n = normalizeNoteSyncFlags(rawNote);
       const encText  = await this.crypto.encryptText(n.text  ?? '', n.id);
@@ -180,7 +181,10 @@ export class NotesApiV1Service {
       const normalizedFolderId = this.normalizeFolderId((n as any)?.folder_id)
         ?? (normalizedFolderName ? (folderIdByName.get(normalizedFolderName.toLowerCase()) ?? null) : null);
 
-      const { checksum_hmac: _previousChecksum, ...wireNote } = n as NoteV1 & { checksum_hmac?: string };
+      const { checksum_hmac: _previousChecksum, local_revision_id, local_revision_parents, ...wireNote } = n as NoteV1 & { checksum_hmac?: string };
+      if (typeof local_revision_id === 'string' && local_revision_id.length) {
+        localLineage[n.id] = {revisionId:local_revision_id,parents:Array.isArray(local_revision_parents) ? local_revision_parents.filter(id=>typeof id==='string').slice(0,128) : []};
+      }
       encryptedNotes.push({
         ...wireNote,
         checksum_hmac: await this.crypto.noteChecksum(JSON.stringify([
@@ -197,7 +201,7 @@ export class NotesApiV1Service {
       });
     }
 
-    const payload = {
+    let payload = {
       op_id: opId ?? crypto?.randomUUID?.() ?? String(Date.now()),
       since: sinceMs || 0,
       require_note_ack: true,
@@ -207,7 +211,9 @@ export class NotesApiV1Service {
 
     // Retain the existing encrypted payload until the server confirms its contents.
     await this.assertCurrentSession(TOKEN, generation);
-    await this.outbox.enqueue(<OutboxOp>{ opId: payload.op_id, type: 'upload', payload, attempt: 0, nextAt: Date.now() }, queueOnly, immediate, generation);
+    const queued = await this.outbox.enqueue(<OutboxOp>{ opId: payload.op_id, type: 'upload', payload, localLineage, attempt: 0, nextAt: Date.now() }, queueOnly, immediate, generation);
+    if (!queued) return {queued:true,reason:'superseded'};
+    payload = queued.payload;
     await this.assertCurrentSession(TOKEN, generation);
     if (queueOnly) return { queued: true, reason: 'durable' };
     if (!navigator.onLine) return { queued: true, reason: 'offline' };
@@ -216,7 +222,7 @@ export class NotesApiV1Service {
       const res = await firstValueFrom(this.http.post<object>(`${this.base}upload`, payload, { headers }).pipe(timeout(15000)));
       await confirmUpload(this.http, this.base, headers, payload, res);
       await this.assertCurrentSession(TOKEN, generation);
-      await this.outbox.drop([payload.op_id]);
+      await this.outbox.acknowledgeUpload(payload.op_id,payload.notes,generation,queued.localLineage);
       for (const note of encryptedNotes) {
         const pending = this.notesService.getPendingMutation(note.id);
         if (pending && pending.type !== 'delete' && pending.localUpdatedAt <= Number(note.last_modified)) this.notesService.clearPendingMutation(note.id);

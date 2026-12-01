@@ -120,7 +120,8 @@ export class SyncWorkerService {
             throw new Error('Unknown queued operation');
           }
           if (!await this.isCurrentSession(headers, generation)) return;
-          await this.outbox.drop([op.opId]);
+          if (op.type === 'upload') await this.outbox.acknowledgeUpload(op.opId,op.payload.notes,generation,op.localLineage);
+          else await this.outbox.drop([op.opId]);
           uploadedAny = true;
           for (const note of op.payload.notes ?? []) {
             const pending = this.notesService.getPendingMutation(note.id);
