@@ -19,13 +19,13 @@
     "test:parity": "node tools/stencil-rollup-patch.cjs --check && ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.desktop-parity.json --include=src/app/desktop-parity.spec.ts --include=src/app/desktop-design.spec.ts --include=src/app/desktop-navigation.spec.ts --include=src/app/desktop-startup.spec.ts --include=src/app/utils/identity-renewal.spec.ts --include=src/app/local-storage-trash.spec.ts --include=src/app/i18n.spec.ts --include=src/app/app-settings/language-picker.component.spec.ts --include=src/app/editor-performance.spec.ts --include=src/app/editor-parity.spec.ts --include=src/app/metadata-sync.spec.ts --include=src/app/adversarial-sync.spec.ts --include=src/app/editor-stress.spec.ts --include=src/app/add-note/rich-text-editor/rich-text-editor.component.spec.ts --include=src/app/utils/note-search.spec.ts --include=src/app/dependency-compatibility.spec.ts --include=src/app/services/note-conflict.spec.ts --include=src/app/add-note/rich-text-editor/legacy-note-html.spec.ts --include=src/app/update-status/update-status.component.spec.ts --include=src/app/home/note-pane-resize.directive.spec.ts && node tools/desktop-url-contract.cjs && node tools/desktop-realtime-contract.cjs && node tools/desktop-localization-contract.cjs && node --test tools/desktop-persistence.test.cjs tools/desktop-update-status.test.cjs tools/windows-ota.test.cjs",
     "lint": "node tools/stencil-rollup-patch.cjs --check && ng lint",
     "electron": "electron .",
-    "electron:macBuild": "npm run build && electron-builder --mac --arm64 --publish never",
+    "electron:macBuild": "npm run build && electron-builder --mac --arm64 --publish never && node tools/mac-updater-config.cjs check \"dist/mac-arm64/Stellar Notes.app\"",
     "electron:macRelease": "npm run electron:macBuild",
     "release:mac:finalize": "node tools/finalize-mac-release.cjs",
-    "test:mac-release": "node --test tools/finalize-mac-release.test.cjs",
+    "test:mac-release": "node --test tools/finalize-mac-release.test.cjs tools/mac-updater-config.test.cjs tools/mac-upgrade-evidence.test.cjs",
     "release:win:finalize": "node tools/finalize-desktop-release.cjs finalize win",
     "release:linux:finalize": "node tools/finalize-desktop-release.cjs finalize linux",
-    "test:desktop-release": "node --test tools/finalize-desktop-release.test.cjs tools/finalize-mac-release.test.cjs tools/windows-ota.test.cjs tools/linux-apprun.test.cjs tools/release-toolchain-check.test.cjs tools/mac-release-blockmap.test.cjs",
+    "test:desktop-release": "node --test tools/finalize-desktop-release.test.cjs tools/finalize-mac-release.test.cjs tools/windows-ota.test.cjs tools/linux-apprun.test.cjs tools/release-toolchain-check.test.cjs tools/mac-release-blockmap.test.cjs tools/mac-updater-config.test.cjs tools/mac-upgrade-evidence.test.cjs",
     "electron:winBuild": "npm run build && electron-builder --win --publish never",
     "electron:winRelease": "npm run build && electron-builder --win --publish always",
     "electron:linuxBuild": "npm run build && electron-builder --linux AppImage --publish never --config.compression=store",
@@ -39,7 +39,9 @@
     "security:stencil:apply": "node tools/stencil-rollup-patch.cjs --apply",
     "test:identity": "node --test tools/desktop-identity-login.test.cjs",
     "deps:identity": "npm ci --prefix identity-runtime --ignore-scripts --no-audit --no-fund && node tools/verify-identity-runtime.cjs",
-    "test:identity:upgrade": "node tools/desktop-mobile-upgrade.test.cjs"
+    "test:identity:upgrade": "node tools/desktop-mobile-upgrade.test.cjs",
+    "release:mac:prepare": "node tools/mac-updater-config.cjs prepare",
+    "release:mac:verify-upgrade": "node tools/mac-upgrade-evidence.cjs"
   },
   "dependencies": {
     "@angular/animations": "21.2.25",
@@ -113,7 +115,7 @@
     "typescript": "5.9.3"
   },
   "build": {
-    "afterPack": "tools/linux-after-pack.cjs",
+    "afterPack": "tools/desktop-after-pack.cjs",
     "appId": "stellar.notes.app",
     "productName": "Stellar Notes",
     "files": [

@@ -1,7 +1,10 @@
-# Manual build only. Review/approve dependencies and downloaded build tools before queuing.
+# Manual release builds; PRs run dependency-free Mac regression contracts only.
+# Review/approve dependencies and downloaded build tools before queuing release builds.
 # OTA keys stay on the signing Mac; this pipeline has no deployment credentials.
 trigger: none
-pr: none
+pr:
+  branches:
+    include: [main]
 
 parameters:
 - name: platform
@@ -10,6 +13,17 @@ parameters:
   values: [both, win, linux]
 
 jobs:
+- job: MacReleaseContracts
+  displayName: Mac packaging and upgrade regression gates
+  pool:
+    vmImage: ubuntu-24.04
+  steps:
+  - checkout: self
+    persistCredentials: false
+  - script: |
+      node --test tools/mac-updater-config.test.cjs tools/mac-upgrade-evidence.test.cjs tools/mac-app-store.test.cjs tools/desktop-persistence.test.cjs tools/desktop-session-credential.test.cjs
+    displayName: Verify Mac metadata, archive provenance and truthful upgrade evidence (no installation)
+
 - ${{ each target in split('win,linux', ',') }}:
   - ${{ if or(eq(parameters.platform, 'both'), eq(parameters.platform, target)) }}:
     - job: Build_${{ target }}

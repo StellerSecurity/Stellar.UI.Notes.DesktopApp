@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const os = require('node:os');
 const root = path.resolve(__dirname, '..');
 const { verifyArchive } = require('./check-mas-package.cjs');
 
@@ -65,6 +66,27 @@ test('store packaging preserves desktop identity and isolates output', () => {
   assert.equal(pkg.build.mac.forceCodeSigning, true);
   assert.equal(config.mas.forceCodeSigning, true);
   assert.equal(config.masDev.forceCodeSigning, true);
+});
+
+test('shared packaging hook cannot add a direct-download update feed to MAS', async () => {
+  const config = require(path.join(root, 'electron-builder.mas.cjs'));
+  const afterPack = require(path.join(root, config.afterPack));
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'stellar-mas-hook-'));
+  try {
+    const app = path.join(temporary, 'Stellar Notes.app');
+    const resources = path.join(app, 'Contents', 'Resources');
+    fs.mkdirSync(resources, { recursive: true });
+    const payload = path.join(resources, 'app.asar');
+    fs.writeFileSync(payload, 'isolated QA application payload');
+    await afterPack({
+      electronPlatformName: 'mas', appOutDir: temporary,
+      packager: { appInfo: { productFilename: 'Stellar Notes' } }
+    });
+    assert.equal(fs.existsSync(path.join(resources, 'app-update.yml')), false);
+    assert.equal(fs.readFileSync(payload, 'utf8'), 'isolated QA application payload');
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
 });
 
 test('packaged crypto guard catches a missing transitive sodium runtime', () => {
