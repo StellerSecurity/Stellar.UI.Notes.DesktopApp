@@ -349,5 +349,7 @@
   "uiChecklist": "Checklist",
   "showNoteThumbnails": "Afbeeldingen tonen in de notitielijst",
   "showNoteThumbnailsDescription": "Toon een kleine voorvertoning van de eerste afbeelding in elke notitie.",
-  "uiSyncPending": "Synchronisatie in afwachting"
+  "uiSyncPending": "Synchronisatie in afwachting",
+  "uiManageOrDeleteStellarID": "Stellar ID beheren of verwijderen",
+  "uiOpensAccountSettingsInBrowser": "Opent je accountinstellingen in je browser."
 }

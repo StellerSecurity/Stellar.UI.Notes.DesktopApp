@@ -26,3 +26,7 @@ button.setting-row:hover { border-color: #d6d6e0; }
 
 .thumbnail-setting { margin-top: 12px; }
 button.setting-row + label.setting-row, .wipe-delete-card + label.setting-row { margin-top: 12px; }
+
+.account-settings-link { margin-top: 12px; text-decoration: none; }
+.account-settings-link:hover { border-color: #d6d6e0; }
+.account-settings-link:focus-visible { outline: 2px solid #2761fc; outline-offset: 2px; }

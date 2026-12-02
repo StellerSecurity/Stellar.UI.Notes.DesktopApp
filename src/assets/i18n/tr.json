@@ -349,5 +349,7 @@
   "uiChecklist": "Kontrol listesi",
   "showNoteThumbnails": "Not listesinde resimleri göster",
   "showNoteThumbnailsDescription": "Her nottaki ilk resmin küçük bir önizlemesini göster.",
-  "uiSyncPending": "Senkronizasyon bekliyor"
+  "uiSyncPending": "Senkronizasyon bekliyor",
+  "uiManageOrDeleteStellarID": "Stellar ID hesabını yönet veya sil",
+  "uiOpensAccountSettingsInBrowser": "Hesap ayarlarını tarayıcında açar."
 }

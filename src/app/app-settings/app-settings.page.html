@@ -35,6 +35,11 @@
     </div>
     <label class="setting-row"><span class="setting-icon"><ion-icon name="trash-outline"></ion-icon></span><span class="setting-text"><strong>{{'enableTrash' | translate}}</strong><p>{{'trashOptInDescription' | translate}}</p></span><input type="checkbox" [checked]="trashEnabled" (change)="toggleTrash($event)" [attr.aria-label]="'enableTrash' | translate"></label>
     <label class="setting-row thumbnail-setting"><span class="setting-icon"><ion-icon name="image-outline" aria-hidden="true"></ion-icon></span><span class="setting-text"><strong>{{'showNoteThumbnails' | translate}}</strong><p>{{'showNoteThumbnailsDescription' | translate}}</p></span><input type="checkbox" [checked]="showNoteThumbnails" (change)="toggleNoteThumbnails($event)" [attr.aria-label]="'showNoteThumbnails' | translate"></label>
+    <a class="setting-row account-settings-link" href="https://id.stellarsecurity.com/settings" target="_blank" rel="noopener noreferrer">
+      <span class="setting-icon"><ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon></span>
+      <span class="setting-text"><strong>{{'uiManageOrDeleteStellarID' | translate}}</strong><p>{{'uiOpensAccountSettingsInBrowser' | translate}}</p></span>
+      <ion-icon name="open-outline" aria-hidden="true"></ion-icon>
+    </a>
   </ng-container>
 
   <ng-container *ngIf="shouldShowPasswordOnAppContent">

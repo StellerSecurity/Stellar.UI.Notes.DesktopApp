@@ -349,5 +349,7 @@
   "uiChecklist": "Checkliste",
   "showNoteThumbnails": "Bilder in der Notizliste anzeigen",
   "showNoteThumbnailsDescription": "Das erste Bild jeder Notiz als kleines Vorschaubild anzeigen.",
-  "uiSyncPending": "Synchronisierung ausstehend"
+  "uiSyncPending": "Synchronisierung ausstehend",
+  "uiManageOrDeleteStellarID": "Stellar ID verwalten oder löschen",
+  "uiOpensAccountSettingsInBrowser": "Öffnet deine Kontoeinstellungen im Browser."
 }
