@@ -7,7 +7,8 @@ const { registerRealtimeProtocol, redactRealtimeSecrets } = require('./desktop-r
 protocol.registerSchemesAsPrivileged([{ scheme: 'stellar-notes', privileges: {
   standard: true, secure: true, supportFetchAPI: true, corsEnabled: true
 } }]);
-const { autoUpdater } = require("electron-updater");
+// Mac App Store builds receive updates exclusively through Apple.
+const autoUpdater = process.mas ? null : require("electron-updater").autoUpdater;
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -53,7 +54,7 @@ const PLATFORM_UPDATE_CONFIG = {
 };
 
 let trustedWindowsUpdateManifest = null;
-autoUpdater.autoInstallOnAppQuit = false;
+if (autoUpdater) autoUpdater.autoInstallOnAppQuit = false;
 
 if (process.platform === "win32") {
   // Cached downloads skip NsisUpdater's signature callback. Only install after
@@ -803,6 +804,7 @@ async function verifyDownloadedWindowsUpdate(_publisherName, installerPath) {
 }
 
 async function installDownloadedUpdate(info) {
+  if (process.mas || !autoUpdater) return;
   if (installingUpdate) return;
   installingUpdate = true;
   updateStatus.set('verifying');
@@ -860,6 +862,7 @@ function loadMainApp() {
 }
 
 function scheduleStartupUpdateCheck() {
+  if (process.mas) return;
   if (startupUpdateCheckScheduled) return;
   startupUpdateCheckScheduled = true;
 
@@ -1080,7 +1083,7 @@ function createWindow() {
 
 /* ================= OTA EVENTS (Win/mac only) ================= */
 
-if (process.platform !== "linux") {
+if (autoUpdater && process.platform !== "linux") {
   autoUpdater.on("checking-for-update", () =>
     logLine("AutoUpdater: checking-for-update")
   );
