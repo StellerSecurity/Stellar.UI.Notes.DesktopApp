@@ -32,6 +32,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'npm unavailable' }
           node --test tools/finalize-desktop-release.test.cjs tools/finalize-mac-release.test.cjs tools/windows-ota.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Release tests failed' }
+          node --test tools/mac-app-store.test.cjs tools/desktop-persistence.test.cjs tools/desktop-session-credential.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'App Store and note preservation tests failed' }
           node tools/desktop-url-contract.cjs
           if ($LASTEXITCODE -ne 0) { throw 'URL contract failed' }
           node tools/desktop-realtime-contract.cjs
