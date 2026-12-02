@@ -349,5 +349,7 @@
   "uiChecklist": "Checklist",
   "showNoteThumbnails": "Show images in the note list",
   "showNoteThumbnailsDescription": "Show a small preview of the first image in each note.",
-  "uiSyncPending": "Sync pending"
+  "uiSyncPending": "Sync pending",
+  "uiManageOrDeleteStellarID": "Manage or delete Stellar ID",
+  "uiOpensAccountSettingsInBrowser": "Opens your account settings in your browser."
 }

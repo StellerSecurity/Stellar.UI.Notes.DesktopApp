@@ -349,5 +349,7 @@
   "uiChecklist": "Checklista",
   "showNoteThumbnails": "Visa bilder i anteckningslistan",
   "showNoteThumbnailsDescription": "Visa den första bilden i varje anteckning som en liten miniatyr.",
-  "uiSyncPending": "Synkronisering väntar"
+  "uiSyncPending": "Synkronisering väntar",
+  "uiManageOrDeleteStellarID": "Hantera eller ta bort Stellar ID",
+  "uiOpensAccountSettingsInBrowser": "Öppnar dina kontoinställningar i webbläsaren."
 }

@@ -349,5 +349,7 @@
   "uiChecklist": "Tjekliste",
   "showNoteThumbnails": "Vis billeder i notelisten",
   "showNoteThumbnailsDescription": "Vis det første billede i hver note som en lille miniature.",
-  "uiSyncPending": "Synkronisering afventer"
+  "uiSyncPending": "Synkronisering afventer",
+  "uiManageOrDeleteStellarID": "Administrer eller slet Stellar ID",
+  "uiOpensAccountSettingsInBrowser": "Åbner dine kontoindstillinger i din browser."
 }

@@ -349,5 +349,7 @@
   "uiChecklist": "Lista kontrolna",
   "showNoteThumbnails": "Pokaż obrazy na liście notatek",
   "showNoteThumbnailsDescription": "Pokaż miniaturę pierwszego obrazu w każdej notatce.",
-  "uiSyncPending": "Oczekiwanie na synchronizację"
+  "uiSyncPending": "Oczekiwanie na synchronizację",
+  "uiManageOrDeleteStellarID": "Zarządzaj kontem Stellar ID lub je usuń",
+  "uiOpensAccountSettingsInBrowser": "Otwiera ustawienia konta w przeglądarce."
 }

@@ -349,5 +349,7 @@
   "uiChecklist": "Lista di controllo",
   "showNoteThumbnails": "Mostra immagini nell’elenco delle note",
   "showNoteThumbnailsDescription": "Mostra una piccola anteprima della prima immagine di ogni nota.",
-  "uiSyncPending": "Sincronizzazione in attesa"
+  "uiSyncPending": "Sincronizzazione in attesa",
+  "uiManageOrDeleteStellarID": "Gestisci o elimina Stellar ID",
+  "uiOpensAccountSettingsInBrowser": "Apre le impostazioni del tuo account nel browser."
 }
