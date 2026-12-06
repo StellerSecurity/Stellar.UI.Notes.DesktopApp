@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Das erste Bild jeder Notiz als kleines Vorschaubild anzeigen.",
   "uiSyncPending": "Synchronisierung ausstehend",
   "uiManageOrDeleteStellarID": "Stellar ID verwalten oder löschen",
-  "uiOpensAccountSettingsInBrowser": "Öffnet deine Kontoeinstellungen im Browser."
+  "uiOpensAccountSettingsInBrowser": "Öffnet deine Kontoeinstellungen im Browser.",
+  "deleteAccount": "Konto löschen",
+  "deleteYourStellarId": "Lösche deine Stellar ID",
+  "deleteAccountDescription": "Gib dein aktuelles Passwort ein, um dein Konto dauerhaft zu löschen. Diese Aktion kann nicht rückgängig gemacht werden.",
+  "beforeYouContinue": "Bevor du fortfährst",
+  "currentPassword": "Aktuelles Passwort",
+  "deleteAccountPermanentConfirm": "Ich verstehe, dass diese Aktion dauerhaft ist.",
+  "deleteAccountConfirmMessage": "Dadurch wird deine Stellar ID für Notes dauerhaft gelöscht und kann nicht rückgängig gemacht werden.",
+  "unableToDeleteAccount": "Dein Konto konnte nicht gelöscht werden. Prüfe dein Passwort und deine Verbindung und versuche es erneut. Deine Notizen sind noch vorhanden.",
+  "uiManageStellarID": "Stellar ID verwalten",
+  "uiDeleteAccountDataWarning": "Deine Stellar ID und synchronisierten Notizen werden dauerhaft gelöscht. Auch lokale Notizen auf diesem Computer werden entfernt. Speichere vorher eine Kopie von allem, was du behalten möchtest.",
+  "uiDeletedAccountRestart": "Dein Konto wurde gelöscht. Schließe Notes und öffne die App erneut, um die Abmeldung abzuschließen."
 }

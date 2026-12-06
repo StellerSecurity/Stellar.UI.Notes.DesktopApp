@@ -1,3 +1,5 @@
+import { AuthService } from '../services/auth.service';
+import { DeleteAccountComponent } from '../profile/delete-account/delete-account.component';
 import packageInfo from '../../../package.json';
 import { translateText as t } from '../i18n';
 import { wrapLocalAppKey, unwrapLocalAppKey } from '../utils/local-app-key';
@@ -54,6 +56,7 @@ export class AppSettingsPage implements AfterViewInit {
   @ViewChild(IonModal) modal: IonModal;
 
   constructor(
+    public authService: AuthService,
     public alertController: AlertController,
     private toastController: ToastController,
     private noteService: NotesService,
@@ -84,6 +87,12 @@ export class AppSettingsPage implements AfterViewInit {
     setTimeout(() => {
       this.allTranslations = this.translatorService.allTranslations;
     }, 300);
+  }
+
+  async openDeleteAccount(): Promise<void> {
+    const modal = await this.modalCtrl.create({component: DeleteAccountComponent, cssClass: 'confirmation-popup',
+      backdropDismiss: true});
+    await modal.present();
   }
 
   cancel() {

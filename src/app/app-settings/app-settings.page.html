@@ -35,9 +35,14 @@
     </div>
     <label class="setting-row"><span class="setting-icon"><ion-icon name="trash-outline"></ion-icon></span><span class="setting-text"><strong>{{'enableTrash' | translate}}</strong><p>{{'trashOptInDescription' | translate}}</p></span><input type="checkbox" [checked]="trashEnabled" (change)="toggleTrash($event)" [attr.aria-label]="'enableTrash' | translate"></label>
     <label class="setting-row thumbnail-setting"><span class="setting-icon"><ion-icon name="image-outline" aria-hidden="true"></ion-icon></span><span class="setting-text"><strong>{{'showNoteThumbnails' | translate}}</strong><p>{{'showNoteThumbnailsDescription' | translate}}</p></span><input type="checkbox" [checked]="showNoteThumbnails" (change)="toggleNoteThumbnails($event)" [attr.aria-label]="'showNoteThumbnails' | translate"></label>
+    <button *ngIf="authService.isLoggedIn" class="setting-row account-settings-link" type="button" (click)="openDeleteAccount()">
+      <span class="setting-icon"><ion-icon name="trash-outline" aria-hidden="true"></ion-icon></span>
+      <span class="setting-text"><strong>{{'deleteAccount' | translate}}</strong><p>{{'deleteYourStellarId' | translate}}</p></span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+    </button>
     <a class="setting-row account-settings-link" href="https://id.stellarsecurity.com/settings" target="_blank" rel="noopener noreferrer">
       <span class="setting-icon"><ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon></span>
-      <span class="setting-text"><strong>{{'uiManageOrDeleteStellarID' | translate}}</strong><p>{{'uiOpensAccountSettingsInBrowser' | translate}}</p></span>
+      <span class="setting-text"><strong>{{'uiManageStellarID' | translate}}</strong><p>{{'uiOpensAccountSettingsInBrowser' | translate}}</p></span>
       <ion-icon name="open-outline" aria-hidden="true"></ion-icon>
     </a>
   </ng-container>

@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Vis det første bildet i hvert notat som et lite miniatyrbilde.",
   "uiSyncPending": "Synkronisering venter",
   "uiManageOrDeleteStellarID": "Administrer eller slett Stellar ID",
-  "uiOpensAccountSettingsInBrowser": "Åpner kontoinnstillingene dine i nettleseren."
+  "uiOpensAccountSettingsInBrowser": "Åpner kontoinnstillingene dine i nettleseren.",
+  "deleteAccount": "Slett konto",
+  "deleteYourStellarId": "Slett konto",
+  "deleteAccountDescription": "Skriv inn gjeldende passord for å slette Stellar ID-en din permanent.",
+  "beforeYouContinue": "Før du fortsetter",
+  "currentPassword": "Gjeldende passord",
+  "deleteAccountPermanentConfirm": "Jeg forstår at handlingen er permanent.",
+  "deleteAccountConfirmMessage": "Dette sletter Stellar ID-en din for Notes permanent og kan ikke angres.",
+  "unableToDeleteAccount": "Vi kunne ikke slette kontoen din. Sjekk passordet og tilkoblingen, og prøv igjen. Notatene dine er fortsatt her.",
+  "uiManageStellarID": "Administrer Stellar ID",
+  "uiDeleteAccountDataWarning": "Dette sletter Stellar ID-en din og synkroniserte notater permanent. Lokale notater på denne datamaskinen blir også slettet. Lagre en kopi av det du vil beholde før du fortsetter.",
+  "uiDeletedAccountRestart": "Kontoen din er slettet. Lukk og åpne Notes igjen for å fullføre utloggingen."
 }

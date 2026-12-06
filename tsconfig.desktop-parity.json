@@ -25,6 +25,7 @@
     "src/app/update-status/update-status.component.spec.ts",
     "src/app/home/note-pane-resize.directive.spec.ts",
     "src/app/utils/identity-renewal.spec.ts",
-    "src/app/desktop-startup.spec.ts"
+    "src/app/desktop-startup.spec.ts",
+    "src/app/profile/delete-account/delete-account.component.spec.ts"
   ]
 }

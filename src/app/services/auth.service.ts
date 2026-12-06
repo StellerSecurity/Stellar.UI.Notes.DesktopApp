@@ -88,6 +88,20 @@ export class AuthService {
   async revokeIdentity(token: string): Promise<void> { await this.identity.revoke(token); }
   async logoutIdentity(): Promise<void> { await this.identity.logout(); }
 
+  async deleteAccount(currentPassword: string, expectedAccountId: string): Promise<void> {
+    const owner = JSON.parse(await this.secureStorageService.getItem('ssUser') || 'null');
+    if (!expectedAccountId || String(owner?.id) !== expectedAccountId || !currentPassword) throw new Error('identitySessionExpired');
+    if (await this.secureStorageService.getItem('ssAuthVersion') === '2') {
+      await this.identity.deleteAccount(currentPassword, expectedAccountId);
+      return;
+    }
+    const token = await sessionToken(this.secureStorageService);
+    if (!token) throw new Error('identitySessionExpired');
+    const response = await firstValueFrom(this.http.post<any>(baseUrl + auth.deleteUser,
+      {current_password: currentPassword}, {headers: new HttpHeaders().set('Authorization', `Bearer ${token}`)}).pipe(timeout(15000)));
+    if (response?.response_code !== 200) throw new Error('accountDeletionFailed');
+  }
+
   createAccount(data: loginDto): Observable<any> {
     return this.http.post<any>(baseUrl + auth.createAcc, data);
   }

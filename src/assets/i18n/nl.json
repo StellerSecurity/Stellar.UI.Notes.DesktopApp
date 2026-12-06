@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Toon een kleine voorvertoning van de eerste afbeelding in elke notitie.",
   "uiSyncPending": "Synchronisatie in afwachting",
   "uiManageOrDeleteStellarID": "Stellar ID beheren of verwijderen",
-  "uiOpensAccountSettingsInBrowser": "Opent je accountinstellingen in je browser."
+  "uiOpensAccountSettingsInBrowser": "Opent je accountinstellingen in je browser.",
+  "deleteAccount": "Account verwijderen",
+  "deleteYourStellarId": "Verwijder je Stellar ID",
+  "deleteAccountDescription": "Voer je huidige wachtwoord in om je account permanent te verwijderen. Deze actie kan niet ongedaan worden gemaakt.",
+  "beforeYouContinue": "Voordat je doorgaat",
+  "currentPassword": "Huidig wachtwoord",
+  "deleteAccountPermanentConfirm": "Ik begrijp dat deze actie permanent is.",
+  "deleteAccountConfirmMessage": "Hiermee wordt je Stellar ID voor Notes permanent verwijderd. Dit kan niet ongedaan worden gemaakt.",
+  "unableToDeleteAccount": "We konden je account niet verwijderen. Controleer je wachtwoord en verbinding en probeer het opnieuw. Je notities zijn er nog.",
+  "uiManageStellarID": "Stellar ID beheren",
+  "uiDeleteAccountDataWarning": "Je Stellar ID en gesynchroniseerde notities worden permanent verwijderd. Ook lokale notities op deze computer worden verwijderd. Bewaar eerst een kopie van alles wat je wilt behouden.",
+  "uiDeletedAccountRestart": "Je account is verwijderd. Sluit Notes en open de app opnieuw om het afmelden af te ronden."
 }
