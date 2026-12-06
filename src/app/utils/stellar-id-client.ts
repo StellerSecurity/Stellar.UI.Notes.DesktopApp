@@ -213,7 +213,7 @@ export class StellarIdClient {
     return next;
   }
 
-  async removeAccount(session: IdentitySession, password: string): Promise<void> {
+  async removeAccount(session: Pick<IdentitySession, 'accountId' | 'email' | 'token'>, password: string): Promise<void> {
     const opaque = await this.runtime();
     const authorization = opaque.client.startLogin({ password });
     const started = await this.post('account/delete/start', { token: session.token, authorizationRequest: authorization.startLoginRequest });

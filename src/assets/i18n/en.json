@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Show a small preview of the first image in each note.",
   "uiSyncPending": "Sync pending",
   "uiManageOrDeleteStellarID": "Manage or delete Stellar ID",
-  "uiOpensAccountSettingsInBrowser": "Opens your account settings in your browser."
+  "uiOpensAccountSettingsInBrowser": "Opens your account settings in your browser.",
+  "deleteAccount": "Delete account",
+  "deleteYourStellarId": "Delete your Stellar ID",
+  "deleteAccountDescription": "Enter your current password to permanently delete your account. This action cannot be undone.",
+  "beforeYouContinue": "Before you continue",
+  "currentPassword": "Current password",
+  "deleteAccountPermanentConfirm": "I understand this action is permanent.",
+  "deleteAccountConfirmMessage": "This permanently deletes your Stellar ID for Notes and cannot be undone.",
+  "unableToDeleteAccount": "We could not delete your account. Check your password and connection, then try again. Your notes are still here.",
+  "uiManageStellarID": "Manage Stellar ID",
+  "uiDeleteAccountDataWarning": "This permanently deletes your Stellar ID and synced notes. Local notes on this computer will also be removed. Save a copy of anything you need before continuing.",
+  "uiDeletedAccountRestart": "Your account was deleted. Close and reopen Notes to finish signing out."
 }

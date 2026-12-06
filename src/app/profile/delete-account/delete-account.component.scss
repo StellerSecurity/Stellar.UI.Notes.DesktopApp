@@ -1,0 +1,17 @@
+:host { display:block; font-size:14px; }
+.sn-dialog-heading h2 { flex:1; font-size:20px; }
+p { line-height:1.6; }
+.account-email { color:#62626a; overflow-wrap:anywhere; }
+.warning { padding:12px; border-radius:12px; background:#f6f6fd; }
+.warning p { margin:6px 0 0; }
+label { display:block; margin:16px 0 6px; }
+input[type=password] { width:100%; min-height:36px; border:1px solid #d6d6e0; border-radius:8px; padding:8px; background:#fff; color:#0b0c19; }
+.acknowledgement { display:flex; align-items:flex-start; gap:8px; line-height:1.5; }
+input[type=checkbox] { margin-top:4px; accent-color:#2761fc; }
+.actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+.actions button { min-height:36px; padding:8px 14px; border-radius:8px; background:#eaeaf0; color:#0b0c19; font:inherit; }
+.actions .danger { background:#e10000; color:white; }
+button:disabled { opacity:.5; cursor:default; }
+button:focus-visible,input:focus-visible { outline:2px solid #2761fc; outline-offset:2px; }
+ion-spinner { width:16px; height:16px; margin-right:6px; vertical-align:middle; }
+.error { color:#b00000; }

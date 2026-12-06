@@ -91,6 +91,21 @@ export class IdentityAuthService {
     await this.secure.removeItem('ssAuthVersion');
   }
 
+  async deleteAccount(password: string, expectedAccountId: string): Promise<void> {
+    const token = await this.ensureSession();
+    const raw = await this.secure.getItem('ssIdentitySession');
+    const owner = JSON.parse(await this.secure.getItem('ssUser') || 'null');
+    const session = JSON.parse(raw || 'null');
+    if (!token || await this.secure.getItem('ssAuthVersion') !== '2'
+      || !session || session.accountId !== expectedAccountId || String(owner?.id) !== expectedAccountId
+      || session.tokenId !== token.split('|')[0] || typeof session.email !== 'string'
+      || session.email.trim().toLowerCase() !== String(owner?.email).trim().toLowerCase()
+      || !Number.isFinite(Date.parse(session.expiresAt)) || Date.parse(session.expiresAt) <= Date.now()) {
+      throw new Error('identitySessionExpired');
+    }
+    await (await this.client()).removeAccount({accountId: session.accountId, email: session.email, token}, password);
+  }
+
   async revoke(token: string): Promise<void> {
     await (await this.client()).logout(token);
   }

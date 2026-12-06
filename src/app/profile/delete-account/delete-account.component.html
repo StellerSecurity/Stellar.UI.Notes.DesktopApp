@@ -1,0 +1,20 @@
+<section class="sn-dialog-content" aria-labelledby="delete-account-title">
+  <div class="sn-dialog-heading">
+    <h2 id="delete-account-title">{{'deleteYourStellarId' | translate}}</h2>
+    <button type="button" class="icon-button" [disabled]="isSaving" [attr.aria-label]="'uiClose' | translate" (click)="cancel()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+  </div>
+  <p class="account-email">{{email}}</p>
+  <p>{{'deleteAccountDescription' | translate}}</p>
+  <div class="warning"><strong>{{'beforeYouContinue' | translate}}</strong><p>{{'uiDeleteAccountDataWarning' | translate}}</p></div>
+  <form *ngIf="!confirming && !deleted" (ngSubmit)="review()">
+    <label for="delete-password">{{'currentPassword' | translate}}</label>
+    <input id="delete-password" name="currentPassword" type="password" autocomplete="current-password" required [(ngModel)]="password" [disabled]="isSaving">
+    <label class="acknowledgement"><input name="acknowledged" type="checkbox" [(ngModel)]="acknowledged" [disabled]="isSaving"> <span>{{'deleteAccountPermanentConfirm' | translate}}</span></label>
+    <div class="actions"><button type="button" (click)="cancel()">{{'cancel' | translate}}</button><button type="submit" class="danger" [disabled]="!password || !acknowledged || !email || isSaving">{{'deleteAccount' | translate}}</button></div>
+  </form>
+  <div *ngIf="confirming && !deleted">
+    <p><strong>{{'deleteAccountConfirmMessage' | translate}}</strong></p>
+    <div class="actions"><button type="button" [disabled]="isSaving" (click)="confirming = false">{{'cancel' | translate}}</button><button type="button" class="danger" [disabled]="isSaving" (click)="remove()"><ion-spinner *ngIf="isSaving" name="crescent"></ion-spinner>{{'deleteAccount' | translate}}</button></div>
+  </div>
+  <p *ngIf="errorKey" role="alert" class="error">{{errorKey | translate}}</p>
+</section>

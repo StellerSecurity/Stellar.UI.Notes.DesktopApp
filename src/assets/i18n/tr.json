@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Her nottaki ilk resmin küçük bir önizlemesini göster.",
   "uiSyncPending": "Senkronizasyon bekliyor",
   "uiManageOrDeleteStellarID": "Stellar ID hesabını yönet veya sil",
-  "uiOpensAccountSettingsInBrowser": "Hesap ayarlarını tarayıcında açar."
+  "uiOpensAccountSettingsInBrowser": "Hesap ayarlarını tarayıcında açar.",
+  "uiManageStellarID": "Stellar ID yönetimi",
+  "uiDeleteAccountDataWarning": "Stellar ID hesabınız ve eşitlenen notlarınız kalıcı olarak silinecek. Bu bilgisayardaki yerel notlar da silinecek. Devam etmeden önce saklamak istediklerinizin bir kopyasını kaydedin.",
+  "uiDeletedAccountRestart": "Hesabınız silindi. Çıkışı tamamlamak için Notes uygulamasını kapatıp yeniden açın.",
+  "unableToDeleteAccount": "Hesabınızı silemedik. Parolanızı ve bağlantınızı kontrol edip tekrar deneyin. Notlarınız hâlâ burada.",
+  "beforeYouContinue": "Devam etmeden önce",
+  "currentPassword": "Mevcut parola",
+  "deleteAccount": "Hesabı sil",
+  "deleteAccountConfirmMessage": "Bu işlem Stellar ID hesabınızı kalıcı olarak siler ve geri alınamaz.",
+  "deleteAccountDescription": "Hesabınızı kalıcı olarak silmek için mevcut parolanızı girin. Bu işlem geri alınamaz.",
+  "deleteAccountPermanentConfirm": "Hesabımın kalıcı olarak silineceğini anlıyorum.",
+  "deleteYourStellarId": "Stellar ID hesabınızı silin"
 }

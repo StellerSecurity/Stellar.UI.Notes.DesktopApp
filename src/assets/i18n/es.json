@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Mostrar una miniatura de la primera imagen de cada nota.",
   "uiSyncPending": "Sincronización pendiente",
   "uiManageOrDeleteStellarID": "Gestionar o eliminar Stellar ID",
-  "uiOpensAccountSettingsInBrowser": "Abre los ajustes de tu cuenta en el navegador."
+  "uiOpensAccountSettingsInBrowser": "Abre los ajustes de tu cuenta en el navegador.",
+  "deleteAccount": "Eliminar cuenta",
+  "deleteYourStellarId": "Eliminar tu Stellar ID",
+  "deleteAccountDescription": "Introduce tu contraseña actual para eliminar tu cuenta permanentemente. Esta acción no se puede deshacer.",
+  "beforeYouContinue": "Antes de continuar",
+  "currentPassword": "Contraseña actual",
+  "deleteAccountPermanentConfirm": "Entiendo que esta acción es permanente.",
+  "deleteAccountConfirmMessage": "Esto elimina permanentemente tu Stellar ID para Notes y no se puede deshacer.",
+  "unableToDeleteAccount": "No pudimos eliminar tu cuenta. Comprueba tu contraseña y conexión e inténtalo de nuevo. Tus notas siguen aquí.",
+  "uiManageStellarID": "Gestionar Stellar ID",
+  "uiDeleteAccountDataWarning": "Tu Stellar ID y tus notas sincronizadas se eliminarán permanentemente. También se eliminarán las notas locales de este ordenador. Guarda una copia de lo que quieras conservar antes de continuar.",
+  "uiDeletedAccountRestart": "Tu cuenta se ha eliminado. Cierra y vuelve a abrir Notes para terminar de cerrar sesión."
 }

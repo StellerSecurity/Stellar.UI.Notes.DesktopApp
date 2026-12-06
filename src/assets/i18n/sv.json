@@ -351,5 +351,16 @@
   "showNoteThumbnailsDescription": "Visa den första bilden i varje anteckning som en liten miniatyr.",
   "uiSyncPending": "Synkronisering väntar",
   "uiManageOrDeleteStellarID": "Hantera eller ta bort Stellar ID",
-  "uiOpensAccountSettingsInBrowser": "Öppnar dina kontoinställningar i webbläsaren."
+  "uiOpensAccountSettingsInBrowser": "Öppnar dina kontoinställningar i webbläsaren.",
+  "uiManageStellarID": "Hantera Stellar ID",
+  "uiDeleteAccountDataWarning": "Ditt Stellar ID och dina synkroniserade anteckningar raderas permanent. Lokala anteckningar på den här datorn tas också bort. Spara en kopia av det du vill behålla innan du fortsätter.",
+  "uiDeletedAccountRestart": "Ditt konto har raderats. Stäng och öppna Notes igen för att slutföra utloggningen.",
+  "unableToDeleteAccount": "Vi kunde inte radera ditt konto. Kontrollera lösenordet och anslutningen och försök igen. Dina anteckningar finns kvar.",
+  "beforeYouContinue": "Innan du fortsätter",
+  "currentPassword": "Nuvarande lösenord",
+  "deleteAccount": "Radera konto",
+  "deleteAccountConfirmMessage": "Detta raderar ditt Stellar ID permanent och kan inte ångras.",
+  "deleteAccountDescription": "Ange ditt nuvarande lösenord för att radera kontot permanent. Detta kan inte ångras.",
+  "deleteAccountPermanentConfirm": "Jag förstår att mitt konto raderas permanent.",
+  "deleteYourStellarId": "Radera ditt Stellar ID"
 }
